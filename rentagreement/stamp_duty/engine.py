@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-from decimal import Decimal
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 
 from pydantic import BaseModel
 
 from rentagreement.domain.models import Property, RentTerms
 from rentagreement.domain.money import ceil_to, format_inr, round_to
+from rentagreement.errors import ConfigurationError
 from rentagreement.states.schema import Bracket, StateConfig
 
 _PCT = Decimal(100)
@@ -44,7 +45,7 @@ def _select_bracket(brackets: list[Bracket], months: int) -> Bracket:
     for bracket in brackets:
         if bracket.max_months is None or months <= bracket.max_months:
             return bracket
-    raise ValueError(f"No stamp duty bracket covers a {months}-month term")
+    raise ConfigurationError(f"No stamp duty bracket covers a {months}-month term")
 
 
 def _rent_basis(bracket: Bracket, terms: RentTerms) -> tuple[Decimal, str]:
@@ -57,9 +58,8 @@ def _rent_basis(bracket: Bracket, terms: RentTerms) -> tuple[Decimal, str]:
             return total, f"total rent for {terms.duration_months} months"
         case "average_annual_rent":
             years = max(Decimal(terms.duration_months) / 12, Decimal(1))
-            return (total / years).quantize(
-                _CENT
-            ), f"average annual rent ({format_inr(total)} / {years:.2f} yrs)"
+            average = (total / years).quantize(_CENT, rounding=ROUND_HALF_UP)
+            return average, f"average annual rent ({format_inr(total)} / {years:.2f} yrs)"
         case "monthly_rent":
             return schedule[0], "monthly rent"
         case "none":
@@ -72,9 +72,8 @@ def _deposit_component(bracket: Bracket, terms: RentTerms) -> tuple[Decimal, str
         return None
     if rule.mode == "include":
         return deposit, "refundable security deposit"
-    interest = (deposit * rule.interest_rate_percent / _PCT * Decimal(terms.duration_months) / 12).quantize(
-        _CENT
-    )
+    interest = deposit * rule.interest_rate_percent / _PCT * Decimal(terms.duration_months) / 12
+    interest = interest.quantize(_CENT, rounding=ROUND_HALF_UP)
     return interest, (
         f"notional interest @ {rule.interest_rate_percent}% p.a. on deposit "
         f"{format_inr(deposit)} for {terms.duration_months} months"
@@ -95,51 +94,49 @@ def calculate_stamp_duty(terms: RentTerms, prop: Property, cfg: StateConfig) -> 
         dutiable += dep[0]
         breakdown.append(LineItem(label="Deposit component", amount=dep[0], formula=dep[1]))
 
-    duty = (dutiable * bracket.rate_percent / _PCT).quantize(_CENT) + bracket.fixed_amount
+    # Kept at full precision until the final rounding step: rounding to paise first could turn
+    # e.g. ₹2,200.0022 into ₹2,200 and under-collect duty under a "ceil" rule.
+    raw = dutiable * bracket.rate_percent / _PCT + bracket.fixed_amount
+    shown = raw.quantize(_CENT, rounding=ROUND_HALF_UP)  # display only
     breakdown.append(
         LineItem(
             label="Computed duty",
-            amount=duty,
+            amount=shown,
             formula=f"{bracket.rate_percent}% of {format_inr(dutiable)}"
             + (f" + fixed {format_inr(bracket.fixed_amount)}" if bracket.fixed_amount else ""),
         )
     )
-    if bracket.minimum is not None and duty < bracket.minimum:
-        duty = bracket.minimum
-        breakdown.append(LineItem(label="Minimum applied", amount=duty, formula="statutory minimum"))
-    if bracket.maximum is not None and duty > bracket.maximum:
-        duty = bracket.maximum
-        breakdown.append(LineItem(label="Cap applied", amount=duty, formula="statutory maximum"))
+    if bracket.minimum is not None and raw < bracket.minimum:
+        raw = shown = bracket.minimum
+        breakdown.append(LineItem(label="Minimum applied", amount=raw, formula="statutory minimum"))
+    if bracket.maximum is not None and raw > bracket.maximum:
+        raw = shown = bracket.maximum
+        breakdown.append(LineItem(label="Cap applied", amount=raw, formula="statutory maximum"))
 
+    step = rules.rounding.step
     match rules.rounding.mode:
         case "ceil":
-            rounded = ceil_to(duty, rules.rounding.step)
+            duty, how = ceil_to(raw, step), f"rounded up to the next {format_inr(step)}"
         case "round":
-            rounded = round_to(duty, rules.rounding.step)
+            duty, how = round_to(raw, step), f"rounded to the nearest {format_inr(step)}"
         case _:
-            rounded = duty
-    if rounded != duty:
-        breakdown.append(
-            LineItem(
-                label="Rounded", amount=rounded, formula=f"{rules.rounding.mode} to ₹{rules.rounding.step}"
-            )
-        )
-    duty = rounded
+            duty, how = raw.quantize(_CENT, rounding=ROUND_CEILING), "rounded up to the paisa"
+    if duty != shown:
+        breakdown.append(LineItem(label="Rounded", amount=duty, formula=how))
 
     registration_required = cfg.registration.mandatory or (
         terms.duration_months > cfg.registration.required_above_months
     )
     fees = [
-        LineItem(label=f.label, amount=f.amount, formula=f.code)
+        LineItem(label=f.label, amount=f.amount, formula="fixed fee")
         for f in rules.fees
         if f.area_type in ("any", prop.area_type) and (registration_required or not f.only_if_registered)
     ]
 
-    if terms.duration_months > cfg.max_recommended_months:
+    if registration_required and not cfg.registration.mandatory:
         warnings.append(
-            f"Term of {terms.duration_months} months exceeds {cfg.max_recommended_months}; "
-            f"the agreement must be registered with the {cfg.registration.authority}. "
-            "Aadhaar eSign alone does not satisfy registration."
+            f"Terms longer than {cfg.registration.required_above_months} months must be registered with "
+            f"the {cfg.registration.authority}. Aadhaar eSign alone does not satisfy registration."
         )
     if cfg.registration.mandatory and cfg.registration.note:
         warnings.append(cfg.registration.note)

@@ -127,12 +127,18 @@ class LLMRouter:
             started = time.perf_counter()
             try:
                 completion = provider.complete_json(system, user, schema)
-                value = output_model.model_validate(extract_json(completion.text))
-            except (ProviderError, ValidationError, ValueError, KeyError) as exc:
+            except ProviderError as exc:
                 errors.append(f"{provider.name}: {str(exc)[:200]}")
                 log.warning("llm provider failed", extra={"provider": provider.name, "task": task})
                 continue
             call = self._to_call(task, completion, started)
+            try:
+                value = output_model.model_validate(extract_json(completion.text))
+            except (ValidationError, ValueError, KeyError) as exc:
+                self.meter.record(call)  # billed even though the answer is unusable
+                errors.append(f"{provider.name}: invalid output: {str(exc)[:200]}")
+                log.warning("llm output rejected", extra={"provider": provider.name, "task": task})
+                continue
             self.cache.set(
                 key,
                 {"value": value.model_dump(mode="json"), "provider": call.provider, "model": call.model},

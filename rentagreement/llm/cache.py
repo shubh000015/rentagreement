@@ -1,4 +1,4 @@
-"""Provider-independent response cache (Redis, with an in-memory fallback for tests)."""
+"""Provider-independent response cache: Redis, or an in-process LRU when Redis is unavailable."""
 
 from __future__ import annotations
 
@@ -25,6 +25,8 @@ class LLMCache(Protocol):
 
 
 class MemoryCache:
+    """Bounded LRU for tests and Redis outages. Entries do not expire (`ttl_s` is ignored)."""
+
     def __init__(self, max_items: int = 5_000) -> None:
         self._data: OrderedDict[str, dict[str, Any]] = OrderedDict()
         self._max = max_items

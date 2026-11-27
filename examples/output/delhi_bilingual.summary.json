@@ -1,5 +1,5 @@
 {
-  "reference": "RA-2026-CE8257",
+  "reference": "RA-2026-BEEBB9",
   "quote": {
     "state_code": "DL",
     "rules_version": "DL-2026.1",
@@ -67,5 +67,5 @@
     "electronic_execution": "standard",
     "governing_law": "standard"
   },
-  "pdf_sha256": "ce044f72e1482f98776f529dd79b14809c19afb9792852d264f21594f4703dde"
+  "pdf_sha256": "7e17c10765f8e292cd7e41f142a2f0b7c602cc5ee15cb164926ce30f0425914c"
 }

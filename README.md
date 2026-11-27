@@ -26,8 +26,9 @@ state is one YAML file (see below).
 ```bash
 cp .env.example .env          # works as-is in demo mode; add keys later to go live
 docker compose up -d          # Postgres, Redis, API :8000, UI :8501
-open http://localhost:8501    # Streamlit UI  ·  API docs: http://localhost:8000/docs
 ```
+
+Then open the UI at http://localhost:8501 (API docs: http://localhost:8000/docs).
 
 Optional local LLM (free inference for custom clauses):
 
@@ -43,7 +44,7 @@ With an empty `.env` the complete workflow runs in **demo mode**:
 | Step | Demo mode (no keys) | Live (keys in `.env`) |
 | --- | --- | --- |
 | Draft, stamp duty, compliance | Real: templates, clause library, YAML rules | Same |
-| Custom clauses | Included verbatim and flagged for review | Drafted by Ollama / OpenAI / Anthropic |
+| Custom clauses | Library matches as normal; others included verbatim and flagged | Same, or drafted by an LLM once `OLLAMA_BASE_URL` / an LLM key is set |
 | e-Stamp | Specimen certificate (SHCIL layout, `DEMO-…` number) | Digio e-stamp papers or uploaded SHCIL certificate |
 | Aadhaar eSign | Hosted OTP screen (`/demo/esign/…`), any 6 digits | Digio or Setu Aadhaar eSign |
 | Signed PDF | e-stamp + agreement + signature certificate | Provider-signed PDF |
@@ -57,10 +58,11 @@ Setu eSign with SHCIL-certificate upload. Restart the API (`docker compose up -d
 Render the bundled examples (no network or keys needed):
 
 ```bash
-docker compose run --rm api python scripts/generate_examples.py   # -> examples/output/
+docker compose run --rm -v "$PWD/examples:/app/examples" api python scripts/generate_examples.py
 ```
 
-Tests: `pip install -e ".[dev]" && pytest`.
+Checks (the same ones CI runs): `pip install -e ".[dev]"`, then `ruff check .`, `mypy rentagreement`
+and `pytest`.
 
 ---
 
@@ -96,14 +98,19 @@ approximate public or quoted ranges; confirm them with your provider.
 | Item | Paid to | Approx. |
 | --- | --- | --- |
 | Agreement drafting (templates + clause library) | — | **₹0** |
-| Custom clause not in library: Ollama / GPT-4o-mini / Haiku | — / OpenAI / Anthropic | ₹0 / ~₹0.03 / ~₹0.18 per *uncached* clause |
+| Custom clause not in library: Ollama / GPT-4o-mini / Claude Haiku 4.5 | — / OpenAI / Anthropic | ₹0 / ~₹0.03 / ~₹0.22 per *uncached* clause |
 | Stamp duty (2% of total rent) | State government | ₹6,160 (pass-through) |
-| e-Stamp service fee | Digio or SHCIL | ~₹30–100 per paper (Digio) / ~₹10–50 (SHCIL) |
+| e-Stamp service fee | Digio or SHCIL | ~₹30–100 per paper (Digio) / ~₹10–50 per certificate (SHCIL) |
 | Aadhaar eSign | Digio / Setu | ~₹15–30 / ~₹10–25 per signer |
-| **Platform cost excluding duty** | | **≈ ₹60–160** |
+| **Platform cost excluding duty** | | **SHCIL + Setu ≈ ₹30–100 · Digio ≈ ₹60–160 + per extra paper** |
+
+Digio charges per stamp paper, so a duty made of many small papers costs more. With the sample
+Delhi tags (largest ₹1,000) the ₹6,160 duty needs 9 papers. Set `ESTAMP_FEE_PER_PAPER` to your
+contracted fee and the planner trades a little overpayment for fewer papers; stocking larger
+tags (₹5,000, ₹10,000) avoids the trade-off entirely.
 
 Infrastructure: one 2 vCPU / 4 GB VM (~₹800–1,500/month) runs everything. Ollama needs ~16 GB RAM
-for `qwen2.5:14b` on CPU, or use the hosted fallback and skip it.
+for `qwen2.5:14b-instruct` on CPU, or use the hosted fallback and skip it.
 
 ### How little LLM is used
 
@@ -114,7 +121,7 @@ for `qwen2.5:14b` on CPU, or use the hosted fallback and skip it.
 | State-specific clauses (e.g. MH s.24 licence, DL police verification, TN Rent Authority) | State YAML overrides | 0 |
 | Stamp duty, registration, deposit caps, s.269ST / s.194-IB checks | Pure Python | 0 |
 | Common custom requests (pets, smoking, parking, painting, HRA receipts, NOC…) | Pre-approved clause library, deterministic matcher | 0 |
-| Unusual custom request, first time ever | Ollama → GPT-4o-mini → Haiku, JSON-schema validated | ~1,000 |
+| Unusual custom request, first time ever | Ollama → GPT-4o-mini → Claude Haiku, JSON-schema validated | ~1,000 |
 | Same request again (any state, any user) | Redis cache | 0 |
 
 Every draft reports `llm_calls`, `llm_cache_hits`, `llm_cost_inr` and `deterministic_share`
@@ -135,8 +142,10 @@ name: { en: Uttar Pradesh, hi: उत्तर प्रदेश }
 rules_version: UP-2026.1
 effective_from: 2024-01-01
 verified_on: null                # set once a practitioner confirms
-sources: [Indian Stamp Act, 1899 (UP) — Schedule I-B, Article 35]
-governing_law: { en: the Uttar Pradesh Urban Premises Tenancy Act, 2021, hi: उत्तर प्रदेश नगरीय परिसर किरायेदारी विनियमन अधिनियम, 2021 }
+sources: ["Indian Stamp Act, 1899 (UP) — Schedule I-B, Article 35"]
+governing_law:
+  en: "the Uttar Pradesh Urban Premises Tenancy Act, 2021"
+  hi: "उत्तर प्रदेश नगरीय परिसर किरायेदारी विनियमन अधिनियम, 2021"
 max_deposit_months: 2           # optional statutory cap -> blocks drafting if exceeded
 stamp_duty:
   article: Article 35 (Lease)
@@ -181,7 +190,7 @@ flowchart LR
 
     SUP --> IN
     DR -->|gate: operator approves payment| ST
-    DR -. cache miss .-> LLM[(Ollama → GPT-4o-mini → Haiku)]
+    DR -. cache miss .-> LLM[(Ollama → GPT-4o-mini → Claude Haiku)]
     LLM <--> RD[(Redis cache)]
     ST --> DG[Digio e-Stamp / SHCIL cert / demo specimen]
     ES --> SIGN[Digio / Setu / demo Aadhaar eSign]

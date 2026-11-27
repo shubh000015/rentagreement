@@ -69,6 +69,8 @@ class StampDutyRules(_Cfg):
 
 class RegistrationRules(_Cfg):
     mandatory: bool = False
+    # Registration Act s.17(1)(d) covers leases "from year to year" or exceeding one year; 11 is
+    # the conservative threshold used in practice (12-month terms are treated as year-to-year).
     required_above_months: int = 11
     authority: str = "Sub-Registrar"
     note: str | None = None
@@ -109,7 +111,6 @@ class StateConfig(_Cfg):
     sources: list[str] = Field(default_factory=list)
     governing_law: Bilingual
     terminology: Terminology = Terminology()
-    max_recommended_months: int = 11
     max_deposit_months: Decimal | None = None  # statutory cap on deposit, in months of rent
     police_verification_required: bool = False
     stamp_duty: StampDutyRules

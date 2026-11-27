@@ -10,7 +10,10 @@ _SAFE = re.compile(r"^[A-Za-z0-9._-]+$")
 
 
 class DocumentStore:
-    """Content-addressed-ish local storage. Swap for S3/GCS by implementing the same 3 methods."""
+    """Per-agreement document folders on local disk; `put` returns (relative path, SHA-256).
+
+    Swap for S3/GCS by implementing the same three methods.
+    """
 
     def __init__(self, root: Path) -> None:
         self.root = root
@@ -28,10 +31,10 @@ class DocumentStore:
         return str(path.relative_to(self.root)), hashlib.sha256(data).hexdigest()
 
     def get(self, relative: str) -> bytes:
+        return self.path(relative).read_bytes()
+
+    def path(self, relative: str) -> Path:
         path = (self.root / relative).resolve()
         if self.root.resolve() not in path.parents:
             raise ValueError("path escapes storage root")
-        return path.read_bytes()
-
-    def path(self, relative: str) -> Path:
-        return (self.root / relative).resolve()
+        return path

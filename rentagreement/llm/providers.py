@@ -15,7 +15,6 @@ from rentagreement.errors import ProviderError
 # USD per 1M tokens (input, output). Override by editing here; used only for cost reporting.
 PRICING_USD_PER_MTOK: dict[str, tuple[Decimal, Decimal]] = {
     "gpt-4o-mini": (Decimal("0.15"), Decimal("0.60")),
-    "claude-3-5-haiku-latest": (Decimal("0.80"), Decimal("4.00")),
     "claude-haiku-4-5": (Decimal("1.00"), Decimal("5.00")),
 }
 
@@ -46,7 +45,10 @@ def extract_json(text: str) -> dict[str, Any]:
     start, end = text.find("{"), text.rfind("}")
     if start == -1 or end == -1:
         raise ValueError("no JSON object in model output")
-    return json.loads(text[start : end + 1])
+    value = json.loads(text[start : end + 1])
+    if not isinstance(value, dict):
+        raise ValueError("model output is not a JSON object")
+    return value
 
 
 def _raise_for(provider: str, resp: httpx.Response) -> None:

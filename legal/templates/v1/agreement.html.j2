@@ -80,15 +80,15 @@
 {% endfor %}
 {% if languages | length > 1 %}
   <p class="precedence">In case of any inconsistency between the English and Hindi versions, the
-  {{ 'Hindi' if primary == 'hi' else 'English' }} version shall prevail. /
-  अंग्रेज़ी एवं हिंदी पाठ में किसी असंगति की स्थिति में {{ 'हिंदी' if primary == 'hi' else 'अंग्रेज़ी' }} पाठ मान्य होगा।</p>
+  English version shall prevail. /
+  अंग्रेज़ी एवं हिंदी पाठ में किसी असंगति की स्थिति में अंग्रेज़ी पाठ मान्य होगा।</p>
 {% endif %}
 </section>
 
 <section class="schedule">
   <h2>{{ label('schedule') }}</h2>
   <table>
-    <tr><th>{{ label('address') }}</th><td>{{ property.address }}, {{ property.city }}, {{ state[primary_simple] }} – {{ property.pincode }}</td></tr>
+    <tr><th>{{ label('address') }}</th><td>{{ property.address }}, {{ property.city }}, {{ state[primary] }} – {{ property.pincode }}</td></tr>
     <tr><th>{{ label('type') }}</th><td>{{ property_type }}{% if property.bhk %} · {{ property.bhk }} BHK{% endif %}{% if property.carpet_area_sqft %} · {{ property.carpet_area_sqft }} sq. ft. (carpet){% endif %}</td></tr>
     <tr><th>{{ label('furnishing') }}</th><td>{{ furnishing }}</td></tr>
     <tr><th>{{ label('rent') }}</th><td>{{ rent }} ({{ rent_words }})</td></tr>
@@ -112,10 +112,10 @@
   <p class="small">{{ label('esign_note') }}</p>
   <div class="sig-grid">
     {% for p in landlords %}
-    <div class="sig"><div class="sig-box"></div><strong>{{ p.full_name }}</strong><br>{{ L[primary_simple] }}</div>
+    <div class="sig"><div class="sig-box"></div><strong>{{ p.full_name }}</strong><br>{{ L[primary] }}</div>
     {% endfor %}
     {% for p in tenants %}
-    <div class="sig"><div class="sig-box"></div><strong>{{ p.full_name }}</strong><br>{{ T[primary_simple] }}</div>
+    <div class="sig"><div class="sig-box"></div><strong>{{ p.full_name }}</strong><br>{{ T[primary] }}</div>
     {% endfor %}
   </div>
 </section>

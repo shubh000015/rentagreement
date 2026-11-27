@@ -22,10 +22,12 @@ ESignName = Literal["digio", "setu", "demo"]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    # env_ignore_empty: `KEY=` in .env means "not configured", never an empty credential.
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", extra="ignore", env_ignore_empty=True
+    )
 
     # --- Core -----------------------------------------------------------------------------
-    app_env: Literal["development", "production"] = "development"
     log_level: str = "INFO"
     log_json: bool = True
     public_base_url: str = "http://localhost:8000"
@@ -46,7 +48,7 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     openai_model: str = "gpt-4o-mini"
     anthropic_api_key: SecretStr | None = None
-    anthropic_model: str = "claude-3-5-haiku-latest"
+    anthropic_model: str = "claude-haiku-4-5"
     llm_timeout_s: float = 90.0
     llm_cache_ttl_days: int = 365
     usd_to_inr: Decimal = Decimal("85")
@@ -94,6 +96,8 @@ class Settings(BaseSettings):
             return self.esign_provider
         if self.effective_stamping == "digio":
             return "digio"
+        if self.effective_stamping == "demo":  # never pay for real signatures on a specimen stamp
+            return "demo"
         if self.has_setu:
             return "setu"
         return "digio" if self.has_digio else "demo"

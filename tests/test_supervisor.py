@@ -52,7 +52,7 @@ def test_audit_tampering_detected(make_supervisor: Any, request_payload: dict[st
     assert not sup.s.repo.verify_chain(agreement_id)
 
 
-def test_cannot_pay_before_draft_or_with_unreviewed_clauses(
+def test_payment_requires_review_ack_and_runs_once(
     make_supervisor: Any, request_payload: dict[str, Any]
 ) -> None:
     sup = make_supervisor()
@@ -105,3 +105,5 @@ def test_transient_paid_failure_is_retried(
     state = sup.approve_payment(agreement_id, "ops", acknowledge_review=False)
     assert state["stage"] == "awaiting_signatures"
     assert calls["n"] == 2
+    assert "esign" not in state.get("attempts", {})  # a success resets that agent's retry budget
+    assert sup.s.repo.get(agreement_id).status == "ok"

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,8 @@ name = "rentagreement"
 version = "1.0.0"
 description = "Cost-optimised agentic rent agreement generation with real e-stamping and Aadhaar eSign (India)."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",
@@ -29,8 +30,8 @@ dependencies = [
 
 [project.optional-dependencies]
 pdf = ["weasyprint>=62"]
-ui = ["streamlit>=1.36"]
-dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.10", "types-PyYAML", "types-redis"]
+ui = ["streamlit>=1.67"]
+dev = ["pytest>=8", "ruff>=0.17", "mypy>=2.4", "types-PyYAML", "types-redis", "types-python-dateutil"]
 
 [tool.setuptools.packages.find]
 include = ["rentagreement*"]

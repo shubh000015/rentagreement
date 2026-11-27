@@ -30,6 +30,8 @@ def _three_digits(n: int) -> str:
 def rupees_in_words(amount: Decimal | int) -> str:
     """Indian numbering system: 1,25,000 -> 'Rupees One Lakh Twenty Five Thousand Only'."""
     value = Decimal(amount).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if value < 0:
+        raise ValueError("amount in words is only defined for non-negative amounts")
     rupees = int(value)
     paise = int((value - rupees) * 100)
     if rupees == 0 and paise == 0:
@@ -50,7 +52,7 @@ def rupees_in_words(amount: Decimal | int) -> str:
 
     words = "Rupees " + " ".join(parts) if parts else "Rupees Zero"
     if paise:
-        words += f" and {_two_digits(paise)} Paise"
+        words += f" and {_two_digits(paise)} {'Paisa' if paise == 1 else 'Paise'}"
     return words + " Only"
 
 
@@ -61,7 +63,7 @@ def format_inr(amount: Decimal | int, *, symbol: bool = True) -> str:
     whole, _, fraction = f"{abs(value):.2f}".partition(".")
     if len(whole) > 3:
         head, tail = whole[:-3], whole[-3:]
-        groups = []
+        groups: list[str] = []
         while len(head) > 2:
             groups.insert(0, head[-2:])
             head = head[:-2]

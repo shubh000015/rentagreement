@@ -14,6 +14,10 @@ class RentAgreementError(Exception):
             self.retryable = retryable
 
 
+class NotFoundError(RentAgreementError):
+    """No agreement (or signing request) with the given id."""
+
+
 class IntakeError(RentAgreementError):
     """Input failed validation; the user must correct it."""
 

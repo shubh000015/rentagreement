@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Rent Agreement — RA-2026-CE8257</title>
+<title>Rent Agreement — RA-2026-BEEBB9</title>
 <style>@page {
   size: A4;
   /* Generous bottom margin keeps the eSign appearance (≈180×60 px) clear of clause text. */
@@ -46,7 +46,8 @@ table.fixtures th { width: auto; }
 
 .watermark {
   position: fixed; top: 38%; left: 0; width: 100%; text-align: center; transform: rotate(-35deg);
-  font-size: 88pt; color: rgba(200, 0, 0, 0.08); font-weight: bold; z-index: -1; letter-spacing: 0.05em;
+  font-size: 88pt; color: rgba(200, 0, 0, 0.08); font-weight: bold; letter-spacing: 0.05em;
+  z-index: 100; pointer-events: none; /* above shaded blocks, which would otherwise hide it */
 }
 
 /* --- e-stamp and signature certificates --------------------------------------------- */
@@ -67,7 +68,7 @@ table.fixtures th { width: auto; }
 <body>
 <div class="watermark">DRAFT</div><header class="doc-header">
   <h1><span class="lang-en">Rent Agreement</span><br><span class="lang-hi">किरायानामा</span></h1>
-  <p class="meta">Ref. RA-2026-CE8257 · Template v1 · Delhi</p>
+  <p class="meta">Ref. RA-2026-BEEBB9 · Template v1 · Delhi</p>
 </header>
 
 <section class="recital">

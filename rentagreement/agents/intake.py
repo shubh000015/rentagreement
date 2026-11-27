@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import timedelta
 from typing import Any
 
 from pydantic import ValidationError
 
 from rentagreement.agents.deps import Services
 from rentagreement.agents.state import AgreementState, Stage
+from rentagreement.domain.clock import today_ist
 from rentagreement.domain.models import AgreementRequest
 from rentagreement.errors import IntakeError
 
@@ -37,7 +38,7 @@ class IntakeAgent:
             raise IntakeError("The same person cannot be both landlord and tenant")
 
         warnings: list[str] = []
-        today = date.today()
+        today = today_ist()
         if req.terms.start_date < today - timedelta(days=60):
             warnings.append("Start date is more than 60 days in the past; stamp date will post-date it.")
         if req.terms.start_date > today + timedelta(days=180):

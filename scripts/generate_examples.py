@@ -1,7 +1,8 @@
 """Render the free layer (intake -> compliance -> drafting) for every request in examples/requests.
 
-    python scripts/generate_examples.py                 # inside the Docker image (needs WeasyPrint)
-    docker compose run --rm api python scripts/generate_examples.py
+    docker compose run --rm -v "$PWD/examples:/app/examples" api python scripts/generate_examples.py
+
+(WeasyPrint needs Pango, which the Docker image provides.)
 
 Uses a throwaway SQLite DB; no credentials or network required.
 """
@@ -34,9 +35,11 @@ def main() -> int:
             log_json=False,
         )
         supervisor = AgreementSupervisor(build_services(settings))
+        failures = 0
         for path in sorted(REQUESTS.glob("*.json")):
             state = supervisor.start(json.loads(path.read_text(encoding="utf-8")))
             if state["stage"] != "drafted":
+                failures += 1
                 print(f"✗ {path.stem}: {state.get('last_error')}")
                 continue
             doc = state["draft"]["document"]
@@ -60,7 +63,7 @@ def main() -> int:
                 f"✓ {path.stem}: duty ₹{state['quote']['stamp_duty']} · {stats['total_clauses']} clauses · "
                 f"{stats['llm_calls']} LLM calls · ₹{stats['llm_cost_inr']} generation cost"
             )
-    return 0
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":

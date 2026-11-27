@@ -9,10 +9,10 @@ import secrets
 import threading
 import time
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal, Protocol
 
 from langgraph.graph import END, START, StateGraph
 
@@ -24,12 +24,14 @@ from rentagreement.agents.intake import IntakeAgent
 from rentagreement.agents.stamping import StampingAgent
 from rentagreement.agents.state import FREE_LAYER, AgentError, AgreementState, Stage
 from rentagreement.domain.models import AgreementRequest
-from rentagreement.errors import ComplianceError, RentAgreementError
+from rentagreement.errors import ComplianceError, NotFoundError, RentAgreementError
 from rentagreement.integrations.types import SignatureSession, SignerState
 
 log = logging.getLogger(__name__)
 
-Node = Callable[[AgreementState], dict[str, Any]]
+
+class Node(Protocol):
+    def __call__(self, state: AgreementState) -> dict[str, Any]: ...
 
 
 def _summary(update: dict[str, Any]) -> dict[str, Any]:
@@ -60,7 +62,7 @@ class AgreementSupervisor:
 
     def __init__(self, services: Services) -> None:
         self.s = services
-        self._locks: dict[str, threading.RLock] = {}  # type: ignore[valid-type]
+        self._locks: dict[str, threading.RLock] = {}
         self._locks_guard = threading.Lock()
         agents: dict[str, Node] = {
             "intake": IntakeAgent(services),
@@ -71,7 +73,7 @@ class AgreementSupervisor:
             "esign_status": ESignStatusAgent(services),
             "finalize": FinalizeAgent(services),
         }
-        graph = StateGraph(AgreementState)
+        graph: StateGraph[AgreementState] = StateGraph(AgreementState)
         graph.add_node("supervisor", self._supervise)
         for name, agent in agents.items():
             graph.add_node(name, self._wrap(name, agent))
@@ -97,6 +99,7 @@ class AgreementSupervisor:
             "last_error": None,
         }
         state_code = str(request.get("property", {}).get("state_code", "")).upper()[:2] or "NA"
+        # Hash of the request exactly as submitted, recorded for audit before any validation.
         fingerprint = hashlib.sha256(json.dumps(request, sort_keys=True, default=str).encode()).hexdigest()
         self.s.repo.create(
             agreement_id=agreement_id,
@@ -144,6 +147,13 @@ class AgreementSupervisor:
             return self.load(agreement_id)
 
     def refresh(self, agreement_id: str) -> AgreementState:
+        with self._lock(agreement_id):
+            state = self.load(agreement_id)
+            err = state.get("last_error")
+            # Status polling is read-only, so every poll gets a fresh retry budget.
+            if err and err["agent"] == "esign_status" and state["stage"] == Stage.AWAITING_SIGNATURES:
+                attempts = {k: v for k, v in (state.get("attempts") or {}).items() if k != "esign_status"}
+                self._persist({**state, "last_error": None, "attempts": attempts})
         return self._run(agreement_id, trigger="poll")
 
     def retry(self, agreement_id: str) -> AgreementState:
@@ -191,13 +201,13 @@ class AgreementSupervisor:
     def load(self, agreement_id: str) -> AgreementState:
         rec = self.s.repo.get(agreement_id)
         if rec is None:
-            raise KeyError(agreement_id)
+            raise NotFoundError(f"agreement {agreement_id} not found")
         return rec.state  # type: ignore[return-value]
 
     # --- graph internals -----------------------------------------------------------------
-    def _run(self, agreement_id: str, trigger: str = "advance") -> AgreementState:
+    def _run(self, agreement_id: str, trigger: Literal["advance", "poll"] = "advance") -> AgreementState:
         with self._lock(agreement_id):
-            state = {**self.load(agreement_id), "trigger": trigger, "polled": False}
+            state: AgreementState = {**self.load(agreement_id), "trigger": trigger, "polled": False}
             self.graph.invoke(state, {"recursion_limit": 50})
             return self.load(agreement_id)
 
@@ -250,19 +260,22 @@ class AgreementSupervisor:
             try:
                 update = agent(state)
                 update.setdefault("last_error", None)
+                update["attempts"] = {k: v for k, v in (state.get("attempts") or {}).items() if k != name}
                 self.s.repo.audit(
                     agreement_id, name, "completed",
                     {**_summary(update), "ms": int((time.perf_counter() - started) * 1000)},
                 )  # fmt: skip
             except Exception as exc:
-                known = isinstance(exc, RentAgreementError)
-                if not known:
+                if isinstance(exc, RentAgreementError):
+                    message, retryable = str(exc), exc.retryable
+                else:
                     log.exception("agent crashed", extra={"agent": name, "agreement_id": agreement_id})
+                    # Unknown failures are retried only in the free layer, never around payments.
+                    message, retryable = f"Internal error in {name}: {type(exc).__name__}", name in FREE_LAYER
                 error: AgentError = {
                     "agent": name,
-                    "message": str(exc) if known else f"Internal error in {name}: {type(exc).__name__}",
-                    # Unknown failures are retried only in the free layer, never around payments.
-                    "retryable": exc.retryable if known else name in FREE_LAYER,  # type: ignore[union-attr]
+                    "message": message,
+                    "retryable": retryable,
                     "kind": type(exc).__name__,
                 }
                 attempts = dict(state.get("attempts") or {})
@@ -277,7 +290,15 @@ class AgreementSupervisor:
 
     def _persist(self, state: dict[str, Any]) -> None:
         err = state.get("last_error")
-        status = "ok" if not err else ("retrying" if err["retryable"] else "action_required")
+        if not err:
+            status = "ok"
+        elif (
+            err["retryable"]
+            and state.get("attempts", {}).get(err["agent"], 0) < self.s.settings.max_agent_retries
+        ):
+            status = "retrying"
+        else:
+            status = "action_required"
         clean = {k: v for k, v in state.items() if k not in ("next", "trigger", "polled")}
         self.s.repo.save_state(
             state["agreement_id"], clean, status=status, error=err["message"] if err else None

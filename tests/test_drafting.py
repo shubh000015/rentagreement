@@ -100,3 +100,4 @@ def test_tamil_nadu_deposit_cap_blocks_before_drafting(
     assert state["stage"] == "validated"
     assert state["last_error"]["kind"] == "ComplianceError"
     assert "draft" not in state
+    assert llm.calls == 0

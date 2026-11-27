@@ -2,7 +2,8 @@
 
 Standard and state-specific clauses are rendered from versioned YAML templates. Free-text custom
 terms are matched against a curated clause library first; only misses reach a language model,
-whose output is schema-validated, cached, risk-rated and checked for altered figures.
+whose output is schema-validated, cached and risk-rated, and whose English text is checked
+against the request for added, dropped or altered figures.
 """
 
 from __future__ import annotations
@@ -87,7 +88,7 @@ _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 
 def _numbers(text: str) -> set[str]:
-    return {n.replace(",", "").rstrip(".") for n in _NUMBER.findall(text)}
+    return {n.replace(",", "") for n in _NUMBER.findall(text)}
 
 
 def _numbers_preserved(source: str, drafted: str) -> bool:
@@ -134,8 +135,8 @@ class DraftingAgent:
 
         calls: list[LLMCall] = []
         for i, text in enumerate(req.custom_clauses):
-            clause, call = self._custom_clause(i, text, cfg, ctx)
-            ordered.append((_CUSTOM_ORDER + i, clause))
+            custom, call = self._custom_clause(i, text, cfg, ctx)
+            ordered.append((_CUSTOM_ORDER + i, custom))
             if call:
                 calls.append(call)
 

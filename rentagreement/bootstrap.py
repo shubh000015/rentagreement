@@ -23,7 +23,6 @@ def build_services(
     renderer = AgreementRenderer(settings.templates_dir, settings.template_version)
     pdf_renderer = pdf or WeasyPrintRenderer(settings.templates_dir)
     store = DocumentStore(settings.storage_dir)
-    providers = {"renderer": renderer, "pdf": pdf_renderer, "store": store}
     return Services(
         settings=settings,
         registry=StateRegistry(settings.states_dir),
@@ -34,8 +33,12 @@ def build_services(
         store=store,
         repo=AgreementRepository(make_session_factory(engine)),
         # Built lazily so drafting works before any provider credentials exist.
-        stamping_factory=lambda: build_stamping_provider(settings, **providers),
-        esign_factory=lambda: build_esign_provider(settings, **providers),
+        stamping_factory=lambda: build_stamping_provider(
+            settings, renderer=renderer, pdf=pdf_renderer, store=store
+        ),
+        esign_factory=lambda: build_esign_provider(
+            settings, renderer=renderer, pdf=pdf_renderer, store=store
+        ),
     )
 
 

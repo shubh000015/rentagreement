@@ -41,7 +41,8 @@ table.fixtures th { width: auto; }
 
 .watermark {
   position: fixed; top: 38%; left: 0; width: 100%; text-align: center; transform: rotate(-35deg);
-  font-size: 88pt; color: rgba(200, 0, 0, 0.08); font-weight: bold; z-index: -1; letter-spacing: 0.05em;
+  font-size: 88pt; color: rgba(200, 0, 0, 0.08); font-weight: bold; letter-spacing: 0.05em;
+  z-index: 100; pointer-events: none; /* above shaded blocks, which would otherwise hide it */
 }
 
 /* --- e-stamp and signature certificates --------------------------------------------- */

@@ -11,14 +11,16 @@ from __future__ import annotations
 import json
 import re
 import secrets
-from datetime import UTC, date, datetime, timedelta, timezone
+import threading
+from datetime import UTC, datetime
 from decimal import ROUND_CEILING
 from typing import Any
 
+from rentagreement.domain.clock import IST, format_ist
 from rentagreement.domain.money import format_inr, rupees_in_words
 from rentagreement.drafting.pdf import PdfRenderer, concat_pdfs
 from rentagreement.drafting.renderer import AgreementRenderer
-from rentagreement.errors import ComplianceError, ProviderError
+from rentagreement.errors import ComplianceError, NotFoundError, ProviderError
 from rentagreement.integrations.types import (
     SignatureSession,
     SignatureStatus,
@@ -37,12 +39,9 @@ DISCLAIMER = (
     "SPECIMEN generated in demo mode — not a government e-stamp or a legally valid signature. "
     "Configure provider credentials to execute real agreements."
 )
-IST = timezone(timedelta(hours=5, minutes=30), "IST")
 _OTP = re.compile(r"^\d{6}$")
-
-
-def _ist(ts: datetime) -> str:
-    return ts.astimezone(IST).strftime("%d-%b-%Y %I:%M %p IST")
+# Providers are built per request, so the lock that serialises concurrent signers is module-level.
+_SIGN_LOCK = threading.Lock()
 
 
 class DemoStampingProvider:
@@ -71,7 +70,7 @@ class DemoStampingProvider:
             watermark=WATERMARK,
             issuer=f"Demo e-Stamp Service · Government of {cfg.name.en} (specimen)",
             number=number,
-            issued_at=_ist(now),
+            issued_at=format_ist(now),
             reference=context.reference,
             state_name=cfg.name.en,
             article=f"{quote.article} — {cfg.terminology.document_title.en}",
@@ -82,7 +81,6 @@ class DemoStampingProvider:
             duty_paid_by=context.duty_paid_by,
             amount=format_inr(amount),
             amount_words=rupees_in_words(amount),
-            papers=None,
             disclaimer=DISCLAIMER,
         )
         path, digest = self._store.put(context.agreement_id, "estamp_certificate.pdf", self._pdf(html))
@@ -96,7 +94,7 @@ class DemoStampingProvider:
                 number=number,
                 amount=amount,
                 state_code=cfg.code,
-                issued_on=date.today(),
+                issued_on=now.astimezone(IST).date(),
                 first_party=context.first_party,
                 pdf_path=path,
                 sha256=digest,
@@ -176,9 +174,11 @@ class DemoESignProvider:
             issuer="Demo eSign Service Provider (specimen)",
             reference=data["reference"],
             request_id=request_id,
-            completed_at=_ist(max(s.signed_at for s in signers if s.signed_at)),
+            completed_at=format_ist(max(s.signed_at for s in signers if s.signed_at)),
             document_sha256=data["document_sha256"],
-            signers=[{**s.model_dump(), "signed_at": _ist(s.signed_at)} for s in signers if s.signed_at],
+            signers=[
+                {**s.model_dump(), "signed_at": format_ist(s.signed_at)} for s in signers if s.signed_at
+            ],
             disclaimer=DISCLAIMER,
         )
         document = self._store.get(f"{self._folder(request_id)}/document.pdf")
@@ -188,7 +188,7 @@ class DemoESignProvider:
     def signer(self, request_id: str, index: int) -> tuple[dict[str, Any], SignerState]:
         data = self._load(request_id)
         if not 0 <= index < len(data["signers"]):
-            raise KeyError(index)
+            raise NotFoundError(f"signer {index} not found on {request_id}")
         return data, SignerState.model_validate(data["signers"][index])
 
     def document(self, request_id: str) -> bytes:
@@ -198,12 +198,13 @@ class DemoESignProvider:
         """Record a signature for one signer; returns the provider redirect URL."""
         if not _OTP.match(otp):
             raise ComplianceError("Enter the 6-digit OTP")
-        data, signer = self.signer(request_id, index)
-        if signer.status != "signed":
-            data["signers"][index] = signer.model_copy(
-                update={"status": "signed", "signed_at": datetime.now(UTC)}
-            ).model_dump(mode="json")
-            self._save(request_id, data)
+        with _SIGN_LOCK:
+            data, signer = self.signer(request_id, index)
+            if signer.status != "signed":
+                data["signers"][index] = signer.model_copy(
+                    update={"status": "signed", "signed_at": datetime.now(UTC)}
+                ).model_dump(mode="json")
+                self._save(request_id, data)
         return str(data["redirect_url"])
 
     # --- persistence ---------------------------------------------------------------------
@@ -218,4 +219,4 @@ class DemoESignProvider:
         try:
             return json.loads(self._store.get(f"{self._folder(request_id)}/state.json"))  # type: ignore[no-any-return]
         except (FileNotFoundError, ValueError) as exc:
-            raise ProviderError("demo", f"unknown signature request {request_id}") from exc
+            raise NotFoundError(f"unknown signature request {request_id}") from exc

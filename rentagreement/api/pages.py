@@ -84,8 +84,8 @@ def demo_sign_page(
 
 def signed_landing_page() -> str:
     return _page(
-        "Signature recorded",
-        "<p class='ok'>&#10003;</p><h1 style='text-align:center'>Signature recorded</h1>"
-        "<p class='muted' style='text-align:center'>Thank you. Your signature has been recorded. "
-        "You can close this window.</p>",
+        "Thank you",
+        "<p class='ok'>&#10003;</p><h1 style='text-align:center'>Thank you</h1>"
+        "<p class='muted' style='text-align:center'>Your signing session is complete. We are "
+        "confirming the signature with the eSign provider. You can close this window.</p>",
     )

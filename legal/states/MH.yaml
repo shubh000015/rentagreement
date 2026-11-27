@@ -16,7 +16,6 @@ terminology:
   document_title: { en: Leave and Licence Agreement, hi: लीव एंड लाइसेंस करारनामा }
   landlord: { en: Licensor, hi: लाइसेंसदाता }
   tenant: { en: Licensee, hi: लाइसेंसधारी }
-max_recommended_months: 60
 stamp_duty:
   article: Article 36A
   brackets:

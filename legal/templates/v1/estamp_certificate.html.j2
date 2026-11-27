@@ -22,12 +22,11 @@
     <tr><th>Unique Doc. Reference</th><td>{{ reference }}</td></tr>
     <tr><th>Description of Document</th><td>{{ article }}</td></tr>
     <tr><th>Property Description</th><td>{{ property_description }}</td></tr>
-    <tr><th>Consideration Price (Rs.)</th><td>{{ consideration }}</td></tr>
+    <tr><th>Consideration Price</th><td>{{ consideration }}</td></tr>
     <tr><th>First Party</th><td>{{ first_party }}</td></tr>
     <tr><th>Second Party</th><td>{{ second_party }}</td></tr>
     <tr><th>Stamp Duty Paid By</th><td>{{ duty_paid_by }}</td></tr>
-    <tr><th>Stamp Duty Amount (Rs.)</th><td>{{ amount }} ({{ amount_words }})</td></tr>
-    {% if papers %}<tr><th>Denominations</th><td>{{ papers }}</td></tr>{% endif %}
+    <tr><th>Stamp Duty Amount</th><td>{{ amount }} ({{ amount_words }})</td></tr>
   </table>
   {% if disclaimer %}<p class="disclaimer">{{ disclaimer }}</p>{% endif %}
 </div>

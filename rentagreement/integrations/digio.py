@@ -33,6 +33,8 @@ class DigioESignProvider:
 
     Docs: https://documentation.digio.in  (uploadpdf, document details, download).
     Auth: HTTP Basic client_id:client_secret.
+    Digio sends signing links to signers itself (`send_sign_link`) and reports progress by
+    webhook, backed up by the status poller, so `redirect_url` is not used.
     """
 
     name = "digio"
@@ -91,10 +93,12 @@ class DigioESignProvider:
     def get_status(self, request_id: str, signers: list[SignerState]) -> SignatureStatus:
         data = self._http.request("GET", f"/v2/client/document/{request_id}", idempotent=True).json()
         raw = str(data.get("agreement_status", "requested")).lower()
-        parties = {p.get("identifier", "")[-4:]: p for p in data.get("signing_parties", [])}
+        # Digio returns signing parties in the order they were submitted; two signers may share
+        # the last digits of a mobile number, so match by position rather than identifier.
+        parties = data.get("signing_parties") or []
         updated = [
-            s.model_copy(update={"status": parties.get(s.identifier[-4:], {}).get("status", s.status)})
-            for s in signers
+            s.model_copy(update={"status": parties[i].get("status", s.status)}) if i < len(parties) else s
+            for i, s in enumerate(signers)
         ]
         estamps = data.get("attached_estamp_details") or {}
         return SignatureStatus(
@@ -121,4 +125,4 @@ def verify_digio_webhook(body: bytes, signature: str | None, secret: str) -> boo
     if not signature:
         return False
     expected = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, signature.strip().lower())
+    return hmac.compare_digest(expected.encode(), signature.strip().lower().encode())

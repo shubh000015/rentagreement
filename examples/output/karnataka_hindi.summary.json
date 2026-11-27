@@ -1,5 +1,5 @@
 {
-  "reference": "RA-2026-36F666",
+  "reference": "RA-2026-336A99",
   "quote": {
     "state_code": "KA",
     "rules_version": "KA-2026.1",
@@ -76,5 +76,5 @@
     "electronic_execution": "standard",
     "governing_law": "standard"
   },
-  "pdf_sha256": "639e7a779d4745e09a7b66639f1c71407e1cad9fbec0293c395688a3dfc0fdff"
+  "pdf_sha256": "395f19aff31e16011df0a8eeede58fb0a91c3f60ee87a3bbd47435c125abfadb"
 }

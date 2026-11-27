@@ -17,7 +17,10 @@ from rentagreement.storage import DocumentStore
 
 @dataclass
 class Services:
-    """Explicit dependency container; agents receive only what they use (easy to test)."""
+    """Explicit dependency container; tests swap individual services for fakes.
+
+    Providers are built lazily on first use, so drafting works before any credentials exist.
+    """
 
     settings: Settings
     registry: StateRegistry

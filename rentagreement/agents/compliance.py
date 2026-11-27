@@ -31,9 +31,10 @@ def assess(req: AgreementRequest, services: Services) -> tuple[dict[str, Any], d
                 f"{cfg.name.en} caps the residential security deposit at {cfg.max_deposit_months} "
                 f"months' rent ({format_inr(cap)}); requested {format_inr(req.terms.security_deposit)}."
             )
-    if req.terms.payment_mode.value == "cash" and req.terms.monthly_rent >= _CASH_LIMIT:
+    peak_rent = max(req.terms.rent_schedule())  # escalation can cross a threshold mid-term
+    if req.terms.payment_mode.value == "cash" and peak_rent >= _CASH_LIMIT:
         blocking.append("Cash receipts of ₹2,00,000 or more are prohibited (Income-tax Act s.269ST).")
-    if req.terms.monthly_rent > _TDS_194IB_THRESHOLD:
+    if peak_rent > _TDS_194IB_THRESHOLD:
         warnings.append(
             "Rent exceeds ₹50,000/month: an individual/HUF tenant must deduct TDS under s.194-IB."
         )

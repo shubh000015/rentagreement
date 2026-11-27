@@ -85,6 +85,8 @@ class SetuESignProvider:
             data={"name": filename},
             files={"document": (filename, pdf, "application/pdf")},
         ).json()
+        if "id" not in doc:
+            raise ProviderError("setu", f"unexpected upload response: {str(doc)[:300]}", retryable=True)
         body: dict[str, Any] = {
             "documentId": doc["id"],
             "redirectUrl": redirect_url,

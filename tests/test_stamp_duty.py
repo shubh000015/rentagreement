@@ -59,14 +59,16 @@ def test_maharashtra_notional_interest_and_rounding(registry: StateRegistry) -> 
     )
     # 3,30,000 + (1,00,000 x 10% x 11/12 = 9,166.67) = 3,39,166.67 x 0.25% = 847.92 -> ceil 100
     assert q.stamp_duty == Decimal("900")
+    assert [(b.label, b.amount) for b in q.breakdown][-1] == ("Rounded", Decimal("900"))
     assert q.registration_required  # mandatory in MH regardless of term
-    assert {f.formula for f in q.fees} == {"REG_URBAN", "DHC"}
+    assert not any("longer than" in w for w in q.warnings)  # the state note covers mandatory registration
+    assert {f.label for f in q.fees} == {"Registration fee (urban)", "Document handling charges"}
     assert q.total_payable == Decimal("2200")
 
 
 def test_maharashtra_rural_fee(registry: StateRegistry) -> None:
     q = calculate_stamp_duty(terms(), prop("MH", "rural"), registry.get("MH"))
-    assert {f.formula for f in q.fees} == {"REG_RURAL", "DHC"}
+    assert {f.label for f in q.fees} == {"Registration fee (rural)", "Document handling charges"}
 
 
 def test_karnataka_cap(registry: StateRegistry) -> None:
@@ -120,6 +122,9 @@ def test_money_formatting() -> None:
     assert format_inr(Decimal("999.5")) == "₹999.50"
     assert rupees_in_words(125000) == "Rupees One Lakh Twenty Five Thousand Only"
     assert rupees_in_words(Decimal("20000000.50")) == "Rupees Two Crore and Fifty Paise Only"
+    assert rupees_in_words(Decimal("1.01")) == "Rupees One and One Paisa Only"
+    with pytest.raises(ValueError):
+        rupees_in_words(Decimal("-1"))
 
 
 def test_all_state_configs_load(registry: StateRegistry) -> None:

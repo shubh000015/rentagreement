@@ -25,7 +25,7 @@ class AgreementRecord(Base):
     reference: Mapped[str] = mapped_column(String(32), unique=True, index=True)
     state_code: Mapped[str] = mapped_column(String(2), index=True)
     stage: Mapped[str] = mapped_column(String(32), index=True)
-    status: Mapped[str] = mapped_column(String(32), index=True)  # ok | blocked | failed
+    status: Mapped[str] = mapped_column(String(32), index=True)  # ok | retrying | action_required
     request_fingerprint: Mapped[str] = mapped_column(String(64), index=True)
     state: Mapped[dict[str, Any]] = mapped_column(JSON)  # full serialised graph state
     last_error: Mapped[str | None] = mapped_column(Text)

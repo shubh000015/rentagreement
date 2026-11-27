@@ -10,6 +10,7 @@ from typing import Any, Literal
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, Template, select_autoescape
 from pydantic import BaseModel
 
+from rentagreement.domain.clock import today_ist
 from rentagreement.domain.models import AgreementRequest, Language
 from rentagreement.domain.money import format_inr, rupees_in_words
 from rentagreement.states.schema import StateConfig
@@ -75,8 +76,15 @@ _LABELS: dict[str, tuple[str, str]] = {
 }
 
 
+_LANGUAGES: dict[Language, list[Lang]] = {
+    Language.EN: ["en"],
+    Language.HI: ["hi"],
+    Language.BILINGUAL: ["en", "hi"],
+}
+
+
 def languages_for(language: Language) -> list[Lang]:
-    return {Language.EN: ["en"], Language.HI: ["hi"], Language.BILINGUAL: ["en", "hi"]}[language]
+    return _LANGUAGES[language]
 
 
 def _ordinal(n: int) -> str:
@@ -194,7 +202,6 @@ class AgreementRenderer:
             state=cfg.name.model_dump(),
             languages=languages,
             primary=primary,
-            primary_simple=primary,
             landlords=req.landlords,
             tenants=req.tenants,
             property=req.property,
@@ -206,7 +213,7 @@ class AgreementRenderer:
             label=label,
             watermark=watermark,
             stamp=stamp,
-            execution_date=(execution_date or date.today()).strftime("%d/%m/%Y"),
+            execution_date=(execution_date or today_ist()).strftime("%d/%m/%Y"),
         )
 
     def render_page(self, template: str, *, watermark: str | None = None, **context: Any) -> str:

@@ -9,9 +9,10 @@
 from __future__ import annotations
 
 import re
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
+from rentagreement.domain.clock import today_ist
 from rentagreement.errors import ComplianceError, ConfigurationError
 from rentagreement.integrations.types import StampCertificate, StampContext, StampPlan
 from rentagreement.stamp_duty.denominations import plan_denominations, to_tag_request
@@ -77,7 +78,7 @@ class CertificateStampingProvider:
             problems.append(
                 f"certificate value ₹{certificate.amount} is below the required duty ₹{quote.stamp_duty}"
             )
-        today = date.today()
+        today = today_ist()
         if certificate.issued_on > today:
             problems.append("certificate issue date is in the future")
         elif today - certificate.issued_on > self.max_age:

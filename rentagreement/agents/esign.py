@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Callable
 from typing import Any
 
@@ -21,8 +20,8 @@ from rentagreement.integrations.types import (
 )
 from rentagreement.stamp_duty import StampDutyQuote
 
-log = logging.getLogger(__name__)
-Checkpoint = Callable[[dict[str, Any]], None]
+Checkpoint = Callable[[str, dict[str, Any]], None]  # (agreement_id, state patch) -> persisted
+_ENDED = {"expired": "expired", "failed": "rejected", "cancelled": "cancelled"}
 
 
 def signers_for(req: AgreementRequest) -> list[Signer]:
@@ -36,12 +35,12 @@ def signers_for(req: AgreementRequest) -> list[Signer]:
 
 
 class ESignAgent:
-    """Renders the execution copy (no watermark, stamp details embedded) and opens the Aadhaar
-    eSign request for every landlord and tenant."""
+    """Renders the execution copy (stamp details embedded; SPECIMEN watermark only in demo mode)
+    and opens the Aadhaar eSign request for every landlord and tenant."""
 
     name = "esign"
 
-    def __init__(self, services: Services, checkpoint: Callable[[str, dict[str, Any]], None]) -> None:
+    def __init__(self, services: Services, checkpoint: Checkpoint) -> None:
         self.s = services
         self._checkpoint = checkpoint
 
@@ -143,7 +142,10 @@ class ESignStatusAgent:
             update["stage"] = Stage.FAILED
             update["last_error"] = {
                 "agent": self.name,
-                "message": f"Signature request {status.raw_status}; create a new agreement to re-sign.",
+                "message": (
+                    f"The signature request was {_ENDED[status.status]} before everyone signed. "
+                    "Create a new agreement to collect signatures again."
+                ),
                 "retryable": False,
                 "kind": "SignatureNotCompleted",
             }

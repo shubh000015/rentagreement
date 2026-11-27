@@ -18,8 +18,8 @@ class Stage(StrEnum):
     FAILED = "failed"
 
 
+# Agents that move no money; unexpected crashes here are safe to retry automatically.
 FREE_LAYER = frozenset({"intake", "compliance", "drafting"})
-PAID_LAYER = frozenset({"stamping", "esign", "esign_status", "finalize"})
 
 
 class AgentError(TypedDict):

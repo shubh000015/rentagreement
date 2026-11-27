@@ -1,5 +1,5 @@
 {
-  "reference": "RA-2026-64BF27",
+  "reference": "RA-2026-97E44D",
   "quote": {
     "state_code": "MH",
     "rules_version": "MH-2026.1",
@@ -10,12 +10,12 @@
       {
         "label": "Registration fee (urban)",
         "amount": "1000",
-        "formula": "REG_URBAN"
+        "formula": "fixed fee"
       },
       {
         "label": "Document handling charges",
         "amount": "300",
-        "formula": "DHC"
+        "formula": "fixed fee"
       }
     ],
     "total_payable": "2900",
@@ -38,7 +38,7 @@
       {
         "label": "Rounded",
         "amount": "1600",
-        "formula": "ceil to ₹100"
+        "formula": "rounded up to the next ₹100"
       }
     ],
     "registration_required": true,
@@ -94,5 +94,5 @@
     "electronic_execution": "standard",
     "governing_law": "standard"
   },
-  "pdf_sha256": "cc348fde47ebb3c53456b4597837e76c0063d237a6b2a02de60b9fd7ee605bd5"
+  "pdf_sha256": "644b61a47f5409e03167b84e4c42babba609a7ba8c60ef98ccb746bf3fb9fdf1"
 }

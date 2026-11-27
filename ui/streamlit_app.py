@@ -43,7 +43,7 @@ st.markdown(
 STEPS = ["Details", "Review", "Stamp duty", "Signatures", "Completed"]
 STAGE_STEP = {
     "received": 0, "validated": 0, "assessed": 0, "drafted": 1, "stamped": 2,
-    "awaiting_signatures": 3, "signed": 3, "completed": 4,
+    "awaiting_signatures": 3, "signed": 3, "completed": 4, "failed": 3,
 }  # fmt: skip
 STAGE_LABEL = {
     "received": "Received",
@@ -208,17 +208,14 @@ def stepper(stage: str, failed_step: int | None = None) -> None:
     st.markdown(f"<div class='stepper'>{''.join(cells)}</div>", unsafe_allow_html=True)
 
 
-def show_error(view: dict[str, Any]) -> None:
+def show_error(view: dict[str, Any], *, place: str) -> None:
     err = view.get("last_error")
     if not err:
         return
-    step = STEP_OF_AGENT.get(err["agent"], "Processing")
-    if view["status"] == "retrying":
-        st.warning(f"**{step}:** a temporary problem occurred and will be retried automatically.")
-    else:
-        st.error(f"**{step}:** {err['message']}")
-    if st.button("Try again", key=f"retry_{err['agent']}"):
-        api("POST", f"/agreements/{view['id']}/retry")
+    st.error(f"**{STEP_OF_AGENT.get(err['agent'], 'Processing')}:** {err['message']}")
+    if view["stage"] == "failed":  # a closed signature request cannot be resumed
+        return
+    if st.button("Try again", key=f"retry_{place}") and api("POST", f"/agreements/{view['id']}/retry"):
         st.rerun()
 
 
@@ -257,7 +254,7 @@ states = load_states()
 
 if view:
     st.header(f"Agreement {view['reference']}")
-    err = view.get("last_error") if view["status"] == "action_required" else None
+    err = view.get("last_error")
     stepper(view["stage"], STEP_INDEX.get(err["agent"]) if err else None)
 else:
     st.header("New rent agreement")
@@ -404,7 +401,7 @@ with tab_review:
     if not view:
         st.info("Fill in the agreement details and create a draft to review it here.")
     else:
-        show_error(view)
+        show_error(view, place="review")
         if q := view.get("quote"):
             fees = sum(Decimal(str(f["amount"])) for f in q["fees"])
             c1, c2, c3 = st.columns(3)
@@ -447,7 +444,7 @@ with tab_sign:
     if not view:
         st.info("Create and review a draft first.")
     elif view["stage"] != "drafted":
-        show_error(view)
+        show_error(view, place="sign")
         if view["stage"] == "completed":
             st.success("This agreement is fully signed. Download it from **Status & documents**.")
         else:
@@ -456,12 +453,18 @@ with tab_sign:
                 "Follow its progress in **Status & documents**."
             )
     else:
-        show_error(view)
+        show_error(view, place="sign")
         q = view["quote"]
+        certificate_mode = health.get("stamping_provider") == "certificate"
+        stamp_step = (
+            "attach your **e-stamp certificate** to the agreement"
+            if certificate_mode
+            else "**pay the stamp duty** (an e-stamp certificate is issued and attached to the agreement)"
+        )
         st.markdown(
-            "Approving will **pay the stamp duty** (an e-stamp certificate is issued and attached to "
-            "the agreement) and **send the agreement to every landlord and tenant for Aadhaar eSign**. "
-            "Each party receives a signing link and signs with an OTP on their Aadhaar-linked mobile."
+            f"Approving will {stamp_step} and **send the agreement to every landlord and tenant for "
+            "Aadhaar eSign**. Each party receives a signing link and signs with an OTP on their "
+            "Aadhaar-linked mobile."
         )
         if demo_mode:
             st.markdown(
@@ -471,53 +474,65 @@ with tab_sign:
             )
         st.metric("Stamp duty to be paid", inr(q["stamp_duty"]))
 
-        if health.get("stamping_provider") == "certificate":
+        if certificate_mode:
             st.markdown("#### e-Stamp certificate")
             st.caption(
                 "Upload the e-stamp certificate bought from SHCIL or the state portal for this agreement."
             )
+            if view.get("certificate_number"):
+                st.success(f"Certificate **{view['certificate_number']}** is attached.")
             with st.form("certificate"):
                 c1, c2, c3 = st.columns(3)
                 number = c1.text_input("Certificate number", placeholder="IN-DL12345678901234X")
                 amount = c2.number_input("Amount (₹)", 1, 10_000_000, int(Decimal(str(q["stamp_duty"]))))
                 issued = c3.date_input("Issued on", date.today(), format="DD/MM/YYYY")
                 file = st.file_uploader("Certificate PDF", type=["pdf"])
-                if st.form_submit_button("Attach certificate") and file:
-                    api(
+                if st.form_submit_button("Attach certificate"):
+                    if not number.strip() or file is None:
+                        st.warning("Enter the certificate number and choose the certificate PDF.")
+                    elif api(
                         "POST",
                         f"/agreements/{view['id']}/certificate",
-                        data={"number": number, "amount": str(amount), "issued_on": issued.isoformat()},
+                        data={
+                            "number": number.strip(),
+                            "amount": str(amount),
+                            "issued_on": issued.isoformat(),
+                        },
                         files={"file": (file.name, file.getvalue(), "application/pdf")},
-                    )
-                    st.rerun()
+                    ):
+                        st.rerun()
 
         approver = st.text_input("Approved by", placeholder="Your full name")
         accepted = True
         if view.get("review_required"):
-            accepted = st.checkbox("I have read the highlighted clauses and both parties accept them")
+            accepted = st.checkbox("I have read the highlighted clauses and all parties accept them")
         if st.button(
-            "Pay stamp duty and send for signing",
+            "Send for signing" if certificate_mode else "Pay stamp duty and send for signing",
             type="primary",
             disabled=not approver.strip() or not accepted,
         ):
-            with st.spinner("Issuing the e-stamp and preparing the signing request…"):
-                api(
+            with st.spinner("Attaching the e-stamp and preparing the signing request…"):
+                approved = api(
                     "POST",
                     f"/agreements/{view['id']}/approve",
                     json={"approved_by": approver.strip(), "acknowledge_review": accepted},
                 )
-            st.rerun()
+            if approved is not None:
+                st.rerun()
 
 # --- 4. Status & documents ----------------------------------------------------------------
 with tab_status:
     if not view:
         st.info("Your agreement's progress, signing links and documents will appear here.")
     else:
-        show_error(view)
+        show_error(view, place="status")
         c1, c2 = st.columns([3, 1])
         c1.markdown(f"**Status:** {STAGE_LABEL.get(view['stage'], view['stage'])}")
-        if view["stage"] in ("awaiting_signatures", "signed") and c2.button("↻ Check for signatures"):
-            api("POST", f"/agreements/{view['id']}/refresh")
+        if (
+            view["stage"] in ("awaiting_signatures", "signed")
+            and c2.button("↻ Check for signatures")
+            and api("POST", f"/agreements/{view['id']}/refresh") is not None
+        ):
             st.rerun()
 
         if stamp := view.get("stamp"):

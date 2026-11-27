@@ -29,6 +29,14 @@ def _settings(**overrides: Any) -> Settings:
             True,
         ),
         ({"stamping_provider": "certificate", "esign_provider": "demo"}, "certificate", "demo", False),
+        # A specimen stamp never triggers paid signatures, even when Digio keys are present.
+        (
+            {"stamping_provider": "demo", "digio_client_id": "id", "digio_client_secret": "s"},
+            "demo",
+            "demo",
+            False,
+        ),
+        ({"digio_client_id": "id", "digio_client_secret": ""}, "demo", "demo", False),  # `KEY=` is unset
     ],
 )
 def test_providers_resolve_from_credentials(

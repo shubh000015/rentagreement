@@ -21,6 +21,7 @@ class AgreementView(BaseModel):
     draft_stats: dict[str, Any] | None = None
     review_required: list[dict[str, Any]] = []
     payment_approved: bool = False
+    certificate_number: str | None = None
     stamp: dict[str, Any] | None = None
     signature: dict[str, Any] | None = None
     documents: dict[str, str] = {}
@@ -58,6 +59,7 @@ class AgreementView(BaseModel):
                 if c["id"] in flagged
             ],
             payment_approved=bool(state.get("payment_approved")),
+            certificate_number=(state.get("certificate") or {}).get("number"),
             stamp=state.get("stamp"),
             signature=state.get("signature"),
             documents=docs,

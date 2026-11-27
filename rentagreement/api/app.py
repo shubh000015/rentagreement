@@ -10,6 +10,8 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import hashlib
+import hmac
+import json
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -33,6 +35,8 @@ from rentagreement.errors import (
     ComplianceError,
     ConfigurationError,
     IntakeError,
+    NotFoundError,
+    ProviderError,
     RentAgreementError,
 )
 from rentagreement.integrations.demo import DemoESignProvider
@@ -46,7 +50,14 @@ async def _poll_signatures(supervisor: AgreementSupervisor, interval_s: int) -> 
     """Safety net for missed webhooks/redirects: poll open signature requests."""
     while True:
         await asyncio.sleep(interval_s)
-        for rec in await run_in_threadpool(supervisor.s.repo.find_by_status, Stage.AWAITING_SIGNATURES):
+        try:
+            open_requests = await run_in_threadpool(
+                supervisor.s.repo.find_by_stage, Stage.AWAITING_SIGNATURES
+            )
+        except Exception:
+            log.exception("signature poll could not list open requests")
+            continue
+        for rec in open_requests:
             try:
                 await run_in_threadpool(supervisor.refresh, rec.id)
             except Exception:
@@ -78,6 +89,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     unverified = [c.code for c in supervisor.s.registry.all() if c.verified_on is None]
     if unverified:
         log.warning("state duty rules awaiting legal sign-off", extra={"states": unverified})
+    if settings.live and not settings.api_key:
+        log.warning("live providers are configured but API_KEY is empty; the API is unauthenticated")
     yield
     if poller:
         poller.cancel()
@@ -105,7 +118,9 @@ def require_api_key(
     settings: Annotated[Settings, Depends(settings_dep)],
     x_api_key: Annotated[str | None, Header()] = None,
 ) -> None:
-    if settings.api_key and x_api_key != settings.api_key.get_secret_value():
+    if settings.api_key and not hmac.compare_digest(
+        (x_api_key or "").encode(), settings.api_key.get_secret_value().encode()
+    ):
         raise HTTPException(401, "invalid or missing X-API-Key")
 
 
@@ -115,14 +130,21 @@ Auth = Depends(require_api_key)
 
 @app.exception_handler(RentAgreementError)
 async def _domain_error(_: Request, exc: RentAgreementError) -> JSONResponse:
-    status = (
-        422
-        if isinstance(exc, (IntakeError, ComplianceError))
-        else 503
-        if isinstance(exc, ConfigurationError)
-        else 502
-    )
-    return JSONResponse({"error": type(exc).__name__, "detail": str(exc)}, status_code=status)
+    match exc:
+        case NotFoundError():
+            status = 404
+        case IntakeError() | ComplianceError():
+            status = 422
+        case ConfigurationError():
+            status = 503
+        case _:
+            status = 502
+    detail = str(exc)
+    if isinstance(exc, ProviderError):
+        # Provider messages can echo raw response bodies; keep them in the logs only.
+        log.warning("provider error", extra={"provider": exc.provider, "detail": detail})
+        detail = f"The {exc.provider} service could not complete the request. Please try again shortly."
+    return JSONResponse({"error": type(exc).__name__, "detail": detail}, status_code=status)
 
 
 def _view(sup: AgreementSupervisor, agreement_id: str) -> AgreementView:
@@ -230,6 +252,7 @@ def preview(agreement_id: str, sup: Sup) -> HTMLResponse:
 
 @app.get("/agreements/{agreement_id}/audit", dependencies=[Auth])
 def audit(agreement_id: str, sup: Sup) -> dict[str, Any]:
+    _view(sup, agreement_id)  # 404 for unknown ids rather than an empty, "valid" chain
     events = sup.s.repo.audit_trail(agreement_id)
     return {
         "chain_valid": sup.s.repo.verify_chain(agreement_id),
@@ -256,12 +279,21 @@ async def upload_certificate(
     issued_on: Annotated[date, Form()],
     file: Annotated[UploadFile, File()],
 ) -> AgreementView:
-    meta = CertificateMeta(number=number.strip().upper(), amount=amount, issued_on=issued_on)  # type: ignore[arg-type]
+    try:
+        meta = CertificateMeta.model_validate(
+            {"number": number.strip().upper(), "amount": amount, "issued_on": issued_on}
+        )
+    except ValidationError as exc:
+        raise HTTPException(422, exc.errors(include_url=False, include_context=False)) from exc
     data = await file.read()
     if not data.startswith(b"%PDF") or len(data) > 5_000_000:
         raise HTTPException(422, "certificate must be a PDF under 5 MB")
     state = sup.load(agreement_id)
-    path, digest = sup.s.store.put(agreement_id, "estamp_certificate.pdf", data)
+    if state["stage"] not in (Stage.ASSESSED, Stage.DRAFTED):
+        raise ComplianceError("Certificates can only be attached before stamping")
+    # Content-addressed, so a replacement never overwrites the file an earlier audit entry hashed.
+    name = f"estamp_certificate-{hashlib.sha256(data).hexdigest()[:16]}.pdf"
+    path, digest = sup.s.store.put(agreement_id, name, data)
     await run_in_threadpool(
         sup.attach_certificate,
         agreement_id,
@@ -299,7 +331,11 @@ async def refresh(agreement_id: str, sup: Sup) -> AgreementView:
 async def esign_callback(provider: str, agreement_id: str, sup: Sup) -> str:
     """Browser redirect target after a signer finishes the ESP flow."""
     if sup.s.repo.get(agreement_id) is not None:
-        await run_in_threadpool(sup.refresh, agreement_id)
+        try:
+            await run_in_threadpool(sup.refresh, agreement_id)
+        except RentAgreementError:
+            # The signer is done either way; the poller and webhook will catch up.
+            log.warning("status refresh after signing failed", extra={"agreement_id": agreement_id})
     return signed_landing_page()
 
 
@@ -315,7 +351,7 @@ def _demo_page(sup: AgreementSupervisor, request_id: str, index: int, error: str
     provider = _demo_esign(sup)
     try:
         data, signer = provider.signer(request_id, index)
-    except (KeyError, RentAgreementError) as exc:
+    except NotFoundError as exc:
         raise HTTPException(404, "signing link not found") from exc
     return demo_sign_page(
         reference=data["reference"],
@@ -351,7 +387,7 @@ async def demo_sign_submit(
         redirect = await run_in_threadpool(provider.sign, request_id, index, otp.strip())
     except ComplianceError as exc:
         return HTMLResponse(_demo_page(sup, request_id, index, error=str(exc)), status_code=422)
-    except (KeyError, RentAgreementError) as exc:
+    except NotFoundError as exc:
         raise HTTPException(404, "signing link not found") from exc
     return RedirectResponse(redirect, status_code=303)
 
@@ -360,13 +396,18 @@ async def demo_sign_submit(
 async def digio_webhook(request: Request, sup: Sup) -> dict[str, str]:
     settings = sup.s.settings
     raw = await request.body()
-    if settings.digio_webhook_secret is None:
+    if not settings.digio_webhook_secret:
         raise HTTPException(503, "DIGIO_WEBHOOK_SECRET not configured")
     signature = request.headers.get("x-digio-checksum")
     if not verify_digio_webhook(raw, signature, settings.digio_webhook_secret.get_secret_value()):
         raise HTTPException(401, "bad signature")
-    payload = await request.json()
-    doc_id = (payload.get("payload", {}).get("document", {}) or {}).get("id") or payload.get("id")
+    try:
+        payload = json.loads(raw)
+    except ValueError as exc:
+        raise HTTPException(400, "body is not JSON") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(400, "body must be a JSON object")
+    doc_id = ((payload.get("payload") or {}).get("document") or {}).get("id") or payload.get("id")
     rec = sup.s.repo.find_by_provider_ref(str(doc_id)) if doc_id else None
     if rec:
         sup.s.repo.audit(

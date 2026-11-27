@@ -51,7 +51,7 @@ class AgreementRepository:
         with self._sessions() as s:
             return s.get(AgreementRecord, agreement_id)
 
-    def find_by_status(self, stage: str, limit: int = 100) -> list[AgreementRecord]:
+    def find_by_stage(self, stage: str, limit: int = 100) -> list[AgreementRecord]:
         with self._sessions() as s:
             return list(s.scalars(select(AgreementRecord).where(AgreementRecord.stage == stage).limit(limit)))
 

@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 from typing import Annotated, Literal
 
 from dateutil.relativedelta import relativedelta
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+
+from rentagreement.domain.clock import today_ist
 
 Mobile = Annotated[str, StringConstraints(pattern=r"^[6-9]\d{9}$")]
 Pincode = Annotated[str, StringConstraints(pattern=r"^[1-9]\d{5}$")]
@@ -62,7 +62,7 @@ class Party(_Strict):
 
     @model_validator(mode="after")
     def _birth_year_consistent(self) -> Party:
-        if self.birth_year is not None and abs((date.today().year - self.birth_year) - self.age) > 1:
+        if self.birth_year is not None and abs((today_ist().year - self.birth_year) - self.age) > 1:
             raise ValueError("birth_year does not match age")
         return self
 
@@ -106,13 +106,14 @@ class RentTerms(_Strict):
 
     @property
     def end_date(self) -> date:
-        return self.start_date + relativedelta(months=self.duration_months) - relativedelta(days=1)
+        end: date = self.start_date + relativedelta(months=self.duration_months, days=-1)
+        return end
 
     def rent_schedule(self) -> list[Decimal]:
         """Rent per month for the whole term, compounding escalation every 12 months."""
         factor = Decimal(1) + self.annual_escalation_percent / Decimal(100)
         return [
-            (self.monthly_rent * factor ** (month // 12)).quantize(Decimal("0.01"))
+            (self.monthly_rent * factor ** (month // 12)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             for month in range(self.duration_months)
         ]
 
@@ -151,8 +152,3 @@ class AgreementRequest(_Strict):
         if len(mobiles) != len(set(mobiles)):
             raise ValueError("every signer needs a distinct mobile number for Aadhaar eSign")
         return self
-
-    def fingerprint(self) -> str:
-        """Stable hash of the full request; identical inputs produce identical documents."""
-        canonical = json.dumps(self.model_dump(mode="json"), sort_keys=True, ensure_ascii=False)
-        return hashlib.sha256(canonical.encode()).hexdigest()
