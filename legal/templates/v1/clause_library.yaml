@@ -1,0 +1,85 @@
+# Pre-approved optional clauses. A free-text custom clause that matches exactly one entry (and
+# contains no amounts/dates the entry can't carry) is served from here at zero LLM cost.
+#   match:   any one keyword group must be fully present (keywords match as word prefixes)
+#   exclude: if any of these prefixes is present the entry does not match (negation guard)
+version: "v1.2026.11"
+clauses:
+  - id: pets_allowed
+    match: [[pet, allow], [pet, permit], [dog, allow], [cat, allow], [pet, can]]
+    exclude: ["no", not, prohibit, never, without, "don't", cannot]
+    title: { en: Pets, hi: पालतू पशु }
+    body:
+      en: >-
+        The {{ T }} may keep domestic pets in the Scheduled Premises, provided that the {{ T }}
+        complies with society bye-laws, keeps the premises hygienic, and bears the cost of any
+        damage caused by the pets.
+      hi: >-
+        {{ T }} अनुसूचित परिसर में पालतू पशु रख सकता है, बशर्ते कि {{ T }} सोसायटी के उपनियमों का पालन
+        करे, परिसर को स्वच्छ रखे तथा पालतू पशुओं द्वारा हुई किसी भी क्षति की लागत वहन करे।
+
+  - id: pets_prohibited
+    match: [["no", pet], [pet, not], [pet, prohibit], ["no", dog], ["no", cat]]
+    title: { en: Pets, hi: पालतू पशु }
+    body:
+      en: The {{ T }} shall not keep any pets in the Scheduled Premises.
+      hi: "{{ T }} अनुसूचित परिसर में कोई पालतू पशु नहीं रखेगा।"
+
+  - id: no_smoking
+    match: [["no", smok], [smok, not], [smok, prohibit], ["no", smoking]]
+    title: { en: No Smoking, hi: धूम्रपान निषेध }
+    body:
+      en: The {{ T }} shall not smoke, or permit anyone to smoke, inside the Scheduled Premises.
+      hi: "{{ T }} अनुसूचित परिसर के भीतर न तो स्वयं धूम्रपान करेगा और न ही किसी अन्य को करने देगा।"
+
+  - id: parking
+    match: [[parking], [car, park], [bike, park]]
+    exclude: ["no", not, without]
+    title: { en: Parking, hi: पार्किंग }
+    body:
+      en: >-
+        The {{ T }} shall be entitled to use the parking space allotted to the Scheduled Premises
+        during the term, subject to society rules.
+      hi: >-
+        {{ T }} अवधि के दौरान, सोसायटी नियमों के अधीन, अनुसूचित परिसर को आवंटित पार्किंग स्थान का
+        उपयोग करने का हकदार होगा।
+
+  - id: rent_receipts
+    match: [[receipt], [hra]]
+    title: { en: Rent Receipts, hi: किराया रसीद }
+    body:
+      en: >-
+        The {{ L }} shall issue a rent receipt for every payment, including the {{ L }}'s PAN where
+        required by the {{ T }} for income-tax (HRA) purposes.
+      hi: >-
+        {{ L }} प्रत्येक भुगतान की किराया रसीद जारी करेगा, तथा आयकर (एचआरए) प्रयोजन हेतु {{ T }} द्वारा
+        अपेक्षित होने पर उसमें अपना पैन अंकित करेगा।
+
+  - id: address_proof_noc
+    match: [[address, proof], [noc], ["no", objection]]
+    title: { en: Address Proof, hi: पते का प्रमाण }
+    body:
+      en: >-
+        The {{ L }} shall not object to the {{ T }} using this Agreement as proof of address and
+        shall furnish a no-objection certificate on request for the {{ T }}'s KYC, banking, passport
+        or utility applications.
+      hi: >-
+        {{ L }}, {{ T }} द्वारा इस करार को पते के प्रमाण के रूप में उपयोग करने पर आपत्ति नहीं करेगा तथा
+        अनुरोध करने पर {{ T }} के केवाईसी, बैंकिंग, पासपोर्ट या उपयोगिता आवेदनों हेतु अनापत्ति प्रमाणपत्र देगा।
+
+  - id: painting_by_tenant
+    match: [[paint, tenant], [paint, licensee], [paint, vacat]]
+    exclude: [landlord, owner, licensor]
+    title: { en: Painting, hi: रंगाई-पुताई }
+    body:
+      en: >-
+        At the time of vacating, the {{ T }} shall bear the reasonable cost of repainting the
+        Scheduled Premises.
+      hi: "परिसर खाली करते समय {{ T }} अनुसूचित परिसर की रंगाई-पुताई की उचित लागत वहन करेगा।"
+
+  - id: painting_by_landlord
+    match: [[paint, landlord], [paint, owner], [paint, licensor]]
+    exclude: [tenant, licensee]
+    title: { en: Painting, hi: रंगाई-पुताई }
+    body:
+      en: The cost of periodic repainting of the Scheduled Premises shall be borne by the {{ L }}.
+      hi: "अनुसूचित परिसर की आवधिक रंगाई-पुताई की लागत {{ L }} द्वारा वहन की जाएगी।"

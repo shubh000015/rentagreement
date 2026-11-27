@@ -1,0 +1,42 @@
+{
+  "landlords": [
+    {
+      "full_name": "Venkatesh Gowda",
+      "relation": "S/o",
+      "relative_name": "Ramaiah Gowda",
+      "age": 60,
+      "mobile": "9845000021",
+      "address": "No. 18, 3rd Cross, Malleshwaram, Bengaluru 560003"
+    }
+  ],
+  "tenants": [
+    {
+      "full_name": "Rohit Verma",
+      "relation": "S/o",
+      "relative_name": "Ajay Verma",
+      "age": 27,
+      "mobile": "9845000022",
+      "address": "Mohalla Qazipura, Lucknow, Uttar Pradesh 226003"
+    }
+  ],
+  "property": {
+    "address": "No. 18, First Floor, 3rd Cross, Malleshwaram",
+    "city": "Bengaluru",
+    "state_code": "KA",
+    "pincode": "560003",
+    "property_type": "independent_house",
+    "bhk": 1,
+    "furnishing": "unfurnished"
+  },
+  "terms": {
+    "monthly_rent": "18000",
+    "security_deposit": "100000",
+    "start_date": "2027-01-15",
+    "duration_months": 11,
+    "rent_due_day": 10,
+    "notice_period_months": 1,
+    "payment_mode": "bank_transfer"
+  },
+  "custom_clauses": ["No pets allowed"],
+  "language": "hi"
+}

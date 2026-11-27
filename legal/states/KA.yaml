@@ -1,0 +1,37 @@
+# Karnataka — Karnataka Stamp Act, 1957, Article 30 (Lease).
+code: KA
+name: { en: Karnataka, hi: कर्नाटक }
+rules_version: KA-2026.1
+effective_from: 2023-01-01
+verified_on: null
+sources:
+  - Karnataka Stamp Act, 1957 — Schedule, Article 30 (Lease)
+  - Karnataka Rent Act, 1999
+  - https://www.shcilestamp.com (Karnataka e-stamp)
+governing_law:
+  en: the Karnataka Rent Act, 1999 and the Transfer of Property Act, 1882
+  hi: कर्नाटक किराया अधिनियम, 1999 तथा संपत्ति अंतरण अधिनियम, 1882
+stamp_duty:
+  article: Article 30 (Lease)
+  brackets:
+    - max_months: 12
+      basis: total_rent
+      rate_percent: 0.5
+      deposit: { mode: include }
+      maximum: 500
+    - max_months: 60
+      basis: average_annual_rent
+      rate_percent: 1
+      deposit: { mode: include }
+  rounding: { mode: ceil, step: 1 }
+  fees:
+    - { code: REG_FEE, label: Registration fee (estimate), amount: 500 }
+registration:
+  mandatory: false
+  required_above_months: 11
+  authority: Sub-Registrar, Karnataka (Kaveri Online)
+estamp:
+  digio_tags: { 20: KA20, 50: KA50, 100: KA100, 200: KA200, 500: KA500 }
+  certificate_prefix: IN-KA
+compliance_notes:
+  - The Karnataka Rent Act, 1999 requires tenancy agreements to be in writing; keep the signed copy.

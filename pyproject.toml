@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rentagreement"
+version = "1.0.0"
+description = "Cost-optimised agentic rent agreement generation with real e-stamping and Aadhaar eSign (India)."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "python-multipart>=0.0.9",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "sqlalchemy>=2.0.30",
+    "psycopg[binary]>=3.1",
+    "redis>=5.0",
+    "httpx>=0.27",
+    "tenacity>=8.3",
+    "jinja2>=3.1",
+    "pyyaml>=6.0",
+    "python-dateutil>=2.9",
+    "pypdf>=4.2",
+    "langgraph>=0.2.20",
+]
+
+[project.optional-dependencies]
+pdf = ["weasyprint>=62"]
+ui = ["streamlit>=1.36"]
+dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.10", "types-PyYAML", "types-redis"]
+
+[tool.setuptools.packages.find]
+include = ["rentagreement*"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true

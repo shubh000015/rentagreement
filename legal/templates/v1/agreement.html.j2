@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="{{ 'hi' if primary == 'hi' else 'en' }}">
+<head>
+<meta charset="utf-8">
+<title>{{ title.en }} — {{ reference }}</title>
+<style>{{ css | safe }}</style>
+</head>
+<body class="{{ 'draft' if watermark else 'final' }}">
+{% if watermark %}<div class="watermark">DRAFT</div>{% endif %}
+
+{%- macro party_line(p, lang) -%}
+  {%- if lang == 'hi' -%}
+    <strong>{{ p.full_name }}</strong>, {{ relation_hi[p.relation] }} {{ p.relative_name }}, आयु {{ p.age }} वर्ष,
+    निवासी {{ p.address }}{% if p.pan %}, पैन {{ p.pan }}{% endif %}
+  {%- else -%}
+    <strong>{{ p.full_name }}</strong>, {{ p.relation }} {{ p.relative_name }}, aged {{ p.age }} years,
+    residing at {{ p.address }}{% if p.pan %}, PAN {{ p.pan }}{% endif %}
+  {%- endif -%}
+{%- endmacro -%}
+
+<header class="doc-header">
+  <h1>{% for lang in languages %}<span class="lang-{{ lang }}">{{ title[lang] }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}</h1>
+  <p class="meta">Ref. {{ reference }} · Template {{ template_version }} · {{ state.en }}</p>
+  {% if stamp %}
+  <div class="stamp-note">
+    {% for lang in languages %}
+    <p class="lang-{{ lang }}">
+      {% if lang == 'hi' %}
+        स्टाम्प शुल्क {{ stamp.duty }} ({{ stamp.article }}) {{ stamp.mode_hi }}{% if stamp.certificates %}; प्रमाणपत्र: {{ stamp.certificates }}{% endif %}।
+      {% else %}
+        Stamp duty of {{ stamp.duty }} under {{ stamp.article }} {{ stamp.mode_en }}{% if stamp.certificates %}; certificate(s): {{ stamp.certificates }}{% endif %}.
+      {% endif %}
+    </p>
+    {% endfor %}
+  </div>
+  {% endif %}
+</header>
+
+<section class="recital">
+{% for lang in languages %}
+  <div class="lang-{{ lang }}">
+  {% if lang == 'hi' %}
+    <p>यह {{ title.hi }} {{ city }} में दिनांक {{ execution_date }} को</p>
+    <ol class="parties">{% for p in landlords %}<li>{{ party_line(p, 'hi') }}</li>{% endfor %}</ol>
+    <p>(जिन्हें आगे “{{ L.hi }}” कहा गया है, जिसमें उनके उत्तराधिकारी, विधिक प्रतिनिधि एवं समनुदेशिती सम्मिलित हैं) <strong>प्रथम पक्ष</strong>,</p>
+    <p class="center"><strong>तथा</strong></p>
+    <ol class="parties">{% for p in tenants %}<li>{{ party_line(p, 'hi') }}</li>{% endfor %}</ol>
+    <p>(जिन्हें आगे “{{ T.hi }}” कहा गया है) <strong>द्वितीय पक्ष</strong>, के मध्य निष्पादित किया गया।</p>
+    <p>चूँकि {{ L.hi }} नीचे दी गई अनुसूची में वर्णित परिसर (“अनुसूचित परिसर”) का वैध स्वामी है अथवा उस पर पूर्ण
+    अधिकार रखता है, तथा {{ T.hi }} ने आवासीय उपयोग हेतु अनुसूचित परिसर का अनुरोध किया है, जिसके लिए {{ L.hi }}
+    निम्नलिखित शर्तों पर सहमत है। <strong>अतः यह करार निम्नानुसार साक्षी है:</strong></p>
+  {% else %}
+    <p>This {{ title.en }} is made and executed at {{ city }} on {{ execution_date }}</p>
+    <p class="center"><strong>BETWEEN</strong></p>
+    <ol class="parties">{% for p in landlords %}<li>{{ party_line(p, 'en') }}</li>{% endfor %}</ol>
+    <p>(hereinafter called the “{{ L.en }}”, which expression shall include their heirs, legal
+    representatives and assigns) of the <strong>ONE PART</strong>,</p>
+    <p class="center"><strong>AND</strong></p>
+    <ol class="parties">{% for p in tenants %}<li>{{ party_line(p, 'en') }}</li>{% endfor %}</ol>
+    <p>(hereinafter called the “{{ T.en }}”) of the <strong>OTHER PART</strong>.</p>
+    <p>WHEREAS the {{ L.en }} is the lawful owner of, or is otherwise entitled to, the premises described
+    in the Schedule below (the “Scheduled Premises”), and the {{ T.en }} has requested the use of the
+    Scheduled Premises for residential purposes, to which the {{ L.en }} has agreed on the terms below.
+    <strong>NOW THIS AGREEMENT WITNESSES AS FOLLOWS:</strong></p>
+  {% endif %}
+  </div>
+{% endfor %}
+</section>
+
+<section class="clauses">
+{% for c in clauses %}
+  <div class="clause{% if c.needs_review %} needs-review{% endif %}" id="clause-{{ c.id }}">
+  {% for lang in languages %}
+    <div class="lang-{{ lang }}">
+      <h3>{% if loop.first %}{{ c.number }}. {% endif %}{{ c.title[lang] }}</h3>
+      <p>{{ c.body[lang] }}</p>
+    </div>
+  {% endfor %}
+  </div>
+{% endfor %}
+{% if languages | length > 1 %}
+  <p class="precedence">In case of any inconsistency between the English and Hindi versions, the
+  {{ 'Hindi' if primary == 'hi' else 'English' }} version shall prevail. /
+  अंग्रेज़ी एवं हिंदी पाठ में किसी असंगति की स्थिति में {{ 'हिंदी' if primary == 'hi' else 'अंग्रेज़ी' }} पाठ मान्य होगा।</p>
+{% endif %}
+</section>
+
+<section class="schedule">
+  <h2>{{ label('schedule') }}</h2>
+  <table>
+    <tr><th>{{ label('address') }}</th><td>{{ property.address }}, {{ property.city }}, {{ state[primary_simple] }} – {{ property.pincode }}</td></tr>
+    <tr><th>{{ label('type') }}</th><td>{{ property_type }}{% if property.bhk %} · {{ property.bhk }} BHK{% endif %}{% if property.carpet_area_sqft %} · {{ property.carpet_area_sqft }} sq. ft. (carpet){% endif %}</td></tr>
+    <tr><th>{{ label('furnishing') }}</th><td>{{ furnishing }}</td></tr>
+    <tr><th>{{ label('rent') }}</th><td>{{ rent }} ({{ rent_words }})</td></tr>
+    {% if has_deposit %}<tr><th>{{ label('deposit') }}</th><td>{{ deposit }} ({{ deposit_words }})</td></tr>{% endif %}
+    <tr><th>{{ label('term') }}</th><td>{{ start }} – {{ end }} ({{ months }} {{ label('months') }})</td></tr>
+  </table>
+</section>
+
+{% if fixtures %}
+<section class="annexure">
+  <h2>{{ label('annexure') }}</h2>
+  <table class="fixtures">
+    <tr><th>#</th><th>{{ label('item') }}</th><th>{{ label('qty') }}</th></tr>
+    {% for f in fixtures %}<tr><td>{{ loop.index }}</td><td>{{ f.name }}</td><td>{{ f.quantity }}</td></tr>{% endfor %}
+  </table>
+</section>
+{% endif %}
+
+<section class="signatures">
+  <h2>{{ label('signatures') }}</h2>
+  <p class="small">{{ label('esign_note') }}</p>
+  <div class="sig-grid">
+    {% for p in landlords %}
+    <div class="sig"><div class="sig-box"></div><strong>{{ p.full_name }}</strong><br>{{ L[primary_simple] }}</div>
+    {% endfor %}
+    {% for p in tenants %}
+    <div class="sig"><div class="sig-box"></div><strong>{{ p.full_name }}</strong><br>{{ T[primary_simple] }}</div>
+    {% endfor %}
+  </div>
+</section>
+</body>
+</html>

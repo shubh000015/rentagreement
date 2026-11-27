@@ -1,0 +1,76 @@
+{
+  "reference": "RA-2026-5A9EF8",
+  "quote": {
+    "state_code": "DL",
+    "rules_version": "DL-2026.1",
+    "article": "Article 35 (Lease)",
+    "dutiable_value": "308000.00",
+    "stamp_duty": "6160",
+    "fees": [],
+    "total_payable": "6160",
+    "breakdown": [
+      {
+        "label": "Rent component",
+        "amount": "308000.00",
+        "formula": "total rent for 11 months"
+      },
+      {
+        "label": "Computed duty",
+        "amount": "6160.00",
+        "formula": "2% of ₹3,08,000"
+      }
+    ],
+    "registration_required": false,
+    "registration_authority": "Sub-Registrar, Delhi",
+    "warnings": [
+      "Delhi duty rules (DL-2026.1) are not yet marked as legally verified; confirm with a practitioner before production use.",
+      "Tenant police verification is mandatory in Delhi; non-compliance is an offence for the landlord."
+    ],
+    "rules_verified": false,
+    "input_hash": "fdd3d393f6ceff24638cf5b861b0bcc0e399b09df11094bb231bdb415db25e3c"
+  },
+  "compliance": {
+    "blocking": [],
+    "warnings": [
+      "Delhi duty rules (DL-2026.1) are not yet marked as legally verified; confirm with a practitioner before production use.",
+      "Tenant police verification is mandatory in Delhi; non-compliance is an offence for the landlord.",
+      "Police verification of the tenant is mandatory in this state."
+    ]
+  },
+  "draft_stats": {
+    "total_clauses": 20,
+    "template_clauses": 16,
+    "state_clauses": 1,
+    "library_clauses": 3,
+    "llm_clauses": 0,
+    "verbatim_clauses": 0,
+    "llm_calls": 0,
+    "llm_cache_hits": 0,
+    "llm_tokens": 0,
+    "llm_cost_inr": "0",
+    "deterministic_share": 1.0
+  },
+  "clause_sources": {
+    "term": "standard",
+    "rent": "standard",
+    "security_deposit": "standard",
+    "maintenance_utilities": "standard",
+    "use": "standard",
+    "subletting": "standard",
+    "repairs": "standard",
+    "alterations": "standard",
+    "inspection": "standard",
+    "conduct": "standard",
+    "police_verification": "state",
+    "lock_in": "standard",
+    "termination": "standard",
+    "handover": "standard",
+    "stamp_costs": "standard",
+    "custom_1_pets_allowed": "library",
+    "custom_2_no_smoking": "library",
+    "custom_3_rent_receipts": "library",
+    "electronic_execution": "standard",
+    "governing_law": "standard"
+  },
+  "pdf_sha256": "bd4c007da212d936aa34a75613128aaa64359a1476ce16641e8cb3ae4d8eb8ba"
+}

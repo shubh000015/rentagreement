@@ -1,0 +1,236 @@
+# Standard clauses (template version v1). Bodies are Jinja templates rendered once per language
+# with `L`/`T` bound to that language's defined terms. `when` is a Jinja expression.
+version: "v1.2026.11"
+clauses:
+  - id: term
+    order: 10
+    title: { en: Term, hi: अवधि }
+    body:
+      en: >-
+        The {{ T }} is permitted to occupy the Scheduled Premises for a period of {{ months }}
+        months commencing on {{ start }} and ending on {{ end }}, unless terminated earlier in
+        accordance with this Agreement. Any renewal shall be on mutually agreed terms recorded in
+        writing.
+      hi: >-
+        {{ T }} को अनुसूचित परिसर में {{ start }} से प्रारंभ होकर {{ end }} को समाप्त होने वाली
+        {{ months }} माह की अवधि के लिए रहने की अनुमति है, जब तक कि इस करार के अनुसार इसे पहले समाप्त
+        न कर दिया जाए। किसी भी नवीनीकरण की शर्तें दोनों पक्षों की आपसी सहमति से लिखित रूप में तय की
+        जाएंगी।
+
+  - id: rent
+    order: 20
+    title: { en: Rent, hi: किराया }
+    body:
+      en: >-
+        The {{ T }} shall pay a monthly rent of {{ rent }} ({{ rent_words }}) to the {{ L }} on or
+        before the {{ due_day }} day of each English calendar month by {{ payment_mode }}.
+        {% if is_cash %}The {{ L }} shall issue a signed receipt for every cash payment.{% endif %}
+      hi: >-
+        {{ T }}, {{ L }} को प्रत्येक अंग्रेज़ी कैलेंडर माह की {{ due_day }} तारीख को या उससे पहले
+        {{ payment_mode }} द्वारा {{ rent }} ({{ rent_words }}) मासिक किराया अदा करेगा।
+        {% if is_cash %}{{ L }} प्रत्येक नकद भुगतान की हस्ताक्षरित रसीद देगा।{% endif %}
+
+  - id: escalation
+    order: 30
+    when: escalation > 0 and months > 12
+    title: { en: Rent Escalation, hi: किराया वृद्धि }
+    body:
+      en: >-
+        The monthly rent shall increase by {{ escalation_pct }}% upon completion of every twelve months
+        of the term.
+      hi: अवधि के प्रत्येक बारह माह पूर्ण होने पर मासिक किराए में {{ escalation_pct }}% की वृद्धि होगी।
+
+  - id: security_deposit
+    order: 40
+    when: has_deposit
+    title: { en: Security Deposit, hi: सुरक्षा राशि }
+    body:
+      en: >-
+        The {{ T }} has paid or shall pay an interest-free refundable security deposit of
+        {{ deposit }} ({{ deposit_words }}) to the {{ L }}. The deposit shall be refunded within 30
+        days of the {{ T }} handing over vacant and peaceful possession, after deducting only unpaid
+        rent, unpaid utility charges and the cost of repairing damage beyond normal wear and tear,
+        with an itemised statement of every deduction.
+      hi: >-
+        {{ T }} ने {{ L }} को {{ deposit }} ({{ deposit_words }}) की ब्याज-रहित वापसी योग्य सुरक्षा
+        राशि अदा की है या अदा करेगा। {{ T }} द्वारा परिसर का खाली एवं शांतिपूर्ण कब्ज़ा सौंपने के 30 दिनों
+        के भीतर यह राशि लौटा दी जाएगी, जिसमें से केवल बकाया किराया, बकाया उपयोगिता शुल्क तथा सामान्य
+        टूट-फूट से अधिक क्षति की मरम्मत की लागत, प्रत्येक कटौती के मदवार विवरण सहित, घटाई जा सकेगी।
+
+  - id: maintenance_utilities
+    order: 50
+    title: { en: Maintenance and Utilities, hi: रखरखाव एवं उपयोगिताएँ }
+    body:
+      en: >-
+        {% if has_maintenance %}Society/maintenance charges of {{ maintenance }} per month shall be
+        borne by the {{ maintenance_payer }}. {% endif %}Charges for electricity, water, piped gas,
+        internet and other utilities consumed during the term shall be paid by the {{ T }} as per the
+        respective meters or bills. Property tax and any levy on ownership shall be paid by the
+        {{ L }}.
+      hi: >-
+        {% if has_maintenance %}{{ maintenance }} प्रति माह का सोसायटी/रखरखाव शुल्क
+        {{ maintenance_payer }} द्वारा वहन किया जाएगा। {% endif %}अवधि के दौरान उपयोग की गई बिजली,
+        पानी, पाइप गैस, इंटरनेट एवं अन्य उपयोगिताओं का शुल्क संबंधित मीटर या बिल के अनुसार {{ T }} द्वारा
+        अदा किया जाएगा। संपत्ति कर तथा स्वामित्व से संबंधित कोई भी शुल्क {{ L }} द्वारा अदा किया जाएगा।
+
+  - id: use
+    order: 60
+    title: { en: Use of Premises, hi: परिसर का उपयोग }
+    body:
+      en: >-
+        The Scheduled Premises shall be used by the {{ T }} solely as a residence for the {{ T }}
+        and the {{ T }}'s immediate family, and not for any commercial, illegal or immoral purpose.
+      hi: >-
+        अनुसूचित परिसर का उपयोग {{ T }} द्वारा केवल अपने एवं अपने निकट परिवार के निवास के लिए किया
+        जाएगा, किसी भी व्यावसायिक, अवैध या अनैतिक प्रयोजन के लिए नहीं।
+
+  - id: subletting
+    order: 70
+    title: { en: No Subletting, hi: आगे किराए पर देने का निषेध }
+    body:
+      en: >-
+        The {{ T }} shall not sublet, assign or part with possession of the Scheduled Premises or
+        any part of it without the prior written consent of the {{ L }}.
+      hi: >-
+        {{ T }}, {{ L }} की पूर्व लिखित सहमति के बिना अनुसूचित परिसर या उसके किसी भाग को न तो आगे
+        किराए पर देगा, न हस्तांतरित करेगा और न ही उसका कब्ज़ा किसी अन्य को सौंपेगा।
+
+  - id: repairs
+    order: 80
+    title: { en: Repairs, hi: मरम्मत }
+    body:
+      en: >-
+        Minor day-to-day repairs (such as replacing bulbs, taps and fuses) shall be carried out by
+        the {{ T }} at the {{ T }}'s cost. Structural repairs, seepage, and major plumbing or
+        electrical faults not caused by the {{ T }}'s negligence shall be attended to by the {{ L }}
+        within a reasonable time of being notified.
+      hi: >-
+        दैनिक छोटी मरम्मत (जैसे बल्ब, नल एवं फ्यूज़ बदलना) {{ T }} द्वारा अपने खर्च पर की जाएगी।
+        ढांचागत मरम्मत, सीलन तथा ऐसे बड़े प्लंबिंग या बिजली संबंधी दोष जो {{ T }} की लापरवाही से उत्पन्न
+        नहीं हुए हों, सूचना मिलने के उचित समय के भीतर {{ L }} द्वारा ठीक कराए जाएंगे।
+
+  - id: alterations
+    order: 90
+    title: { en: Alterations, hi: परिवर्तन }
+    body:
+      en: >-
+        The {{ T }} shall not make any structural addition or alteration to the Scheduled Premises
+        without the prior written consent of the {{ L }}.
+      hi: >-
+        {{ T }}, {{ L }} की पूर्व लिखित सहमति के बिना अनुसूचित परिसर में कोई ढांचागत परिवर्धन या
+        परिवर्तन नहीं करेगा।
+
+  - id: inspection
+    order: 100
+    title: { en: Inspection, hi: निरीक्षण }
+    body:
+      en: >-
+        The {{ L }} or the {{ L }}'s authorised representative may inspect the Scheduled Premises
+        at a reasonable hour after giving the {{ T }} at least 24 hours' prior notice.
+      hi: >-
+        {{ L }} या उसका अधिकृत प्रतिनिधि {{ T }} को कम से कम 24 घंटे की पूर्व सूचना देकर उचित समय पर
+        अनुसूचित परिसर का निरीक्षण कर सकेगा।
+
+  - id: conduct
+    order: 110
+    title: { en: Conduct and Compliance, hi: आचरण एवं अनुपालन }
+    body:
+      en: >-
+        The {{ T }} shall comply with the bye-laws of the housing society or residents' association,
+        if any, and with all applicable laws, and shall not cause nuisance or annoyance to
+        neighbours.
+      hi: >-
+        {{ T }} आवासीय सोसायटी या निवासी संघ के उपनियमों (यदि कोई हों) तथा सभी लागू कानूनों का पालन
+        करेगा और पड़ोसियों को कोई उपद्रव या असुविधा नहीं पहुँचाएगा।
+
+  - id: police_verification
+    order: 120
+    title: { en: Tenant Verification, hi: किरायेदार सत्यापन }
+    body:
+      en: >-
+        The {{ T }} shall furnish the identity and address documents required for tenant
+        verification, and the {{ L }} shall submit the verification to the local police where
+        required by law.
+      hi: >-
+        {{ T }} किरायेदार सत्यापन के लिए आवश्यक पहचान एवं पते के दस्तावेज़ उपलब्ध कराएगा तथा {{ L }}
+        कानूनन आवश्यक होने पर स्थानीय पुलिस को सत्यापन प्रस्तुत करेगा।
+
+  - id: lock_in
+    order: 130
+    when: lock_in > 0
+    title: { en: Lock-in Period, hi: लॉक-इन अवधि }
+    body:
+      en: >-
+        Neither party shall terminate this Agreement during the first {{ lock_in }} months of the
+        term (the lock-in period), except for a material breach by the other party.
+      hi: >-
+        अवधि के प्रथम {{ lock_in }} माह (लॉक-इन अवधि) के दौरान कोई भी पक्ष, दूसरे पक्ष द्वारा किसी
+        गंभीर उल्लंघन की स्थिति को छोड़कर, इस करार को समाप्त नहीं करेगा।
+
+  - id: termination
+    order: 140
+    title: { en: Termination, hi: करार की समाप्ति }
+    body:
+      en: >-
+        {% if lock_in > 0 %}After the lock-in period, either{% else %}Either{% endif %} party may
+        terminate this Agreement by giving {{ notice }} month(s) prior written notice. If the {{ T }}
+        fails to pay rent for two consecutive months, or breaches a material term and does not
+        remedy the breach within 15 days of written notice, the {{ L }} may terminate this Agreement
+        by giving one month's written notice.
+      hi: >-
+        {% if lock_in > 0 %}लॉक-इन अवधि के पश्चात कोई भी{% else %}कोई भी{% endif %} पक्ष
+        {{ notice }} माह की पूर्व लिखित सूचना देकर इस करार को समाप्त कर सकता है। यदि {{ T }} लगातार
+        दो माह तक किराया अदा नहीं करता है, या किसी महत्वपूर्ण शर्त का उल्लंघन करता है और लिखित सूचना के
+        15 दिनों के भीतर उसे दूर नहीं करता है, तो {{ L }} एक माह की लिखित सूचना देकर इस करार को समाप्त
+        कर सकता है।
+
+  - id: handover
+    order: 150
+    title: { en: Handover of Possession, hi: कब्ज़ा सौंपना }
+    body:
+      en: >-
+        On expiry or earlier termination, the {{ T }} shall hand over vacant and peaceful possession
+        of the Scheduled Premises with all keys{% if has_fixtures %} and the fixtures and fittings
+        listed in Annexure A{% endif %}, in the condition in which they were received, subject to
+        normal wear and tear.
+      hi: >-
+        अवधि समाप्त होने या पहले समाप्ति पर {{ T }} अनुसूचित परिसर का खाली एवं शांतिपूर्ण कब्ज़ा सभी
+        चाबियों{% if has_fixtures %} तथा अनुलग्नक-क में सूचीबद्ध फिक्स्चर एवं फिटिंग{% endif %} सहित,
+        सामान्य टूट-फूट को छोड़कर, उसी स्थिति में सौंपेगा जिसमें वे प्राप्त हुए थे।
+
+  - id: stamp_costs
+    order: 160
+    title: { en: Stamp Duty and Charges, hi: स्टाम्प शुल्क एवं प्रभार }
+    body:
+      en: >-
+        The stamp duty on this Agreement{% if registration_required %} and its registration
+        charges{% endif %} shall be borne by {{ stamp_payer }}.
+      hi: >-
+        इस करार पर स्टाम्प शुल्क{% if registration_required %} तथा इसके पंजीकरण शुल्क{% endif %}
+        {{ stamp_payer }} द्वारा वहन किए जाएंगे।
+
+  - id: electronic_execution
+    order: 950
+    title: { en: Electronic Execution, hi: इलेक्ट्रॉनिक निष्पादन }
+    body:
+      en: >-
+        This Agreement is executed electronically. The parties agree that Aadhaar-based electronic
+        signatures applied through a licensed eSign Service Provider are valid and binding under
+        Section 3A of the Information Technology Act, 2000, and that the electronic stamp
+        certificate annexed to this Agreement evidences payment of stamp duty.
+      hi: >-
+        यह करार इलेक्ट्रॉनिक रूप से निष्पादित किया गया है। पक्षकार सहमत हैं कि लाइसेंस प्राप्त ई-साइन सेवा
+        प्रदाता के माध्यम से किए गए आधार-आधारित इलेक्ट्रॉनिक हस्ताक्षर सूचना प्रौद्योगिकी अधिनियम, 2000
+        की धारा 3A के अंतर्गत वैध एवं बाध्यकारी हैं, तथा इस करार के साथ संलग्न इलेक्ट्रॉनिक स्टाम्प
+        प्रमाणपत्र स्टाम्प शुल्क के भुगतान का प्रमाण है।
+
+  - id: governing_law
+    order: 960
+    title: { en: Governing Law and Jurisdiction, hi: शासी विधि एवं क्षेत्राधिकार }
+    body:
+      en: >-
+        This Agreement shall be governed by {{ governing_law }}. Courts at {{ city }} shall have
+        exclusive jurisdiction over any dispute arising out of this Agreement.
+      hi: >-
+        यह करार {{ governing_law }} द्वारा शासित होगा। इस करार से उत्पन्न किसी भी विवाद पर {{ city }}
+        स्थित न्यायालयों को अनन्य क्षेत्राधिकार होगा।

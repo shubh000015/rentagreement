@@ -1,0 +1,82 @@
+{
+  "reference": "RA-2026-8EC53C",
+  "quote": {
+    "state_code": "KA",
+    "rules_version": "KA-2026.1",
+    "article": "Article 30 (Lease)",
+    "dutiable_value": "298000.00",
+    "stamp_duty": "500",
+    "fees": [],
+    "total_payable": "500",
+    "breakdown": [
+      {
+        "label": "Rent component",
+        "amount": "198000.00",
+        "formula": "total rent for 11 months"
+      },
+      {
+        "label": "Deposit component",
+        "amount": "100000",
+        "formula": "refundable security deposit"
+      },
+      {
+        "label": "Computed duty",
+        "amount": "1490.00",
+        "formula": "0.5% of ₹2,98,000"
+      },
+      {
+        "label": "Cap applied",
+        "amount": "500",
+        "formula": "statutory maximum"
+      }
+    ],
+    "registration_required": false,
+    "registration_authority": "Sub-Registrar, Karnataka (Kaveri Online)",
+    "warnings": [
+      "Karnataka duty rules (KA-2026.1) are not yet marked as legally verified; confirm with a practitioner before production use.",
+      "The Karnataka Rent Act, 1999 requires tenancy agreements to be in writing; keep the signed copy."
+    ],
+    "rules_verified": false,
+    "input_hash": "f71d4953a9f4c16c85c57c938e539a8c8863155044926d73a9f6be2e001dca3d"
+  },
+  "compliance": {
+    "blocking": [],
+    "warnings": [
+      "Karnataka duty rules (KA-2026.1) are not yet marked as legally verified; confirm with a practitioner before production use.",
+      "The Karnataka Rent Act, 1999 requires tenancy agreements to be in writing; keep the signed copy."
+    ]
+  },
+  "draft_stats": {
+    "total_clauses": 17,
+    "template_clauses": 16,
+    "state_clauses": 0,
+    "library_clauses": 1,
+    "llm_clauses": 0,
+    "verbatim_clauses": 0,
+    "llm_calls": 0,
+    "llm_cache_hits": 0,
+    "llm_tokens": 0,
+    "llm_cost_inr": "0",
+    "deterministic_share": 1.0
+  },
+  "clause_sources": {
+    "term": "standard",
+    "rent": "standard",
+    "security_deposit": "standard",
+    "maintenance_utilities": "standard",
+    "use": "standard",
+    "subletting": "standard",
+    "repairs": "standard",
+    "alterations": "standard",
+    "inspection": "standard",
+    "conduct": "standard",
+    "police_verification": "standard",
+    "termination": "standard",
+    "handover": "standard",
+    "stamp_costs": "standard",
+    "custom_1_pets_prohibited": "library",
+    "electronic_execution": "standard",
+    "governing_law": "standard"
+  },
+  "pdf_sha256": "f8ef12c70b88372606ff040a779a277c993ab375461b3ca946da932833e68ddf"
+}

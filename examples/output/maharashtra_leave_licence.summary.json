@@ -1,0 +1,100 @@
+{
+  "reference": "RA-2026-1BDE7B",
+  "quote": {
+    "state_code": "MH",
+    "rules_version": "MH-2026.1",
+    "article": "Article 36A",
+    "dutiable_value": "623333.33",
+    "stamp_duty": "1600",
+    "fees": [
+      {
+        "label": "Registration fee (urban)",
+        "amount": "1000",
+        "formula": "REG_URBAN"
+      },
+      {
+        "label": "Document handling charges",
+        "amount": "300",
+        "formula": "DHC"
+      }
+    ],
+    "total_payable": "2900",
+    "breakdown": [
+      {
+        "label": "Rent component",
+        "amount": "605000.00",
+        "formula": "total rent for 11 months"
+      },
+      {
+        "label": "Deposit component",
+        "amount": "18333.33",
+        "formula": "notional interest @ 10% p.a. on deposit ₹2,00,000 for 11 months"
+      },
+      {
+        "label": "Computed duty",
+        "amount": "1558.33",
+        "formula": "0.25% of ₹6,23,333.33"
+      },
+      {
+        "label": "Rounded",
+        "amount": "1600",
+        "formula": "ceil to ₹100"
+      }
+    ],
+    "registration_required": true,
+    "registration_authority": "Sub-Registrar (IGR Maharashtra e-Registration)",
+    "warnings": [
+      "Section 55 of the Maharashtra Rent Control Act, 1999 makes registration of every leave and licence agreement compulsory, whatever its term. Complete IGR e-Registration after eSign.",
+      "Maharashtra duty rules (MH-2026.1) are not yet marked as legally verified; confirm with a practitioner before production use.",
+      "Maharashtra duty is commonly paid via GRAS during IGR e-Registration. An e-stamped, eSigned agreement is still incomplete until registered."
+    ],
+    "rules_verified": false,
+    "input_hash": "559ecb7d1774ef0aae8fa5b70b40964fa32feb86990aed08fbfe4fff49aa7171"
+  },
+  "compliance": {
+    "blocking": [],
+    "warnings": [
+      "Section 55 of the Maharashtra Rent Control Act, 1999 makes registration of every leave and licence agreement compulsory, whatever its term. Complete IGR e-Registration after eSign.",
+      "Maharashtra duty rules (MH-2026.1) are not yet marked as legally verified; confirm with a practitioner before production use.",
+      "Maharashtra duty is commonly paid via GRAS during IGR e-Registration. An e-stamped, eSigned agreement is still incomplete until registered.",
+      "Rent exceeds ₹50,000/month: an individual/HUF tenant must deduct TDS under s.194-IB."
+    ]
+  },
+  "draft_stats": {
+    "total_clauses": 21,
+    "template_clauses": 17,
+    "state_clauses": 2,
+    "library_clauses": 2,
+    "llm_clauses": 0,
+    "verbatim_clauses": 0,
+    "llm_calls": 0,
+    "llm_cache_hits": 0,
+    "llm_tokens": 0,
+    "llm_cost_inr": "0",
+    "deterministic_share": 1.0
+  },
+  "clause_sources": {
+    "term": "standard",
+    "licence_nature": "state",
+    "rent": "standard",
+    "security_deposit": "standard",
+    "maintenance_utilities": "standard",
+    "use": "standard",
+    "subletting": "standard",
+    "repairs": "standard",
+    "alterations": "standard",
+    "inspection": "standard",
+    "conduct": "standard",
+    "police_verification": "standard",
+    "lock_in": "standard",
+    "termination": "standard",
+    "handover": "standard",
+    "stamp_costs": "standard",
+    "custom_1_painting_by_tenant": "library",
+    "custom_2_parking": "library",
+    "mh_registration": "state",
+    "electronic_execution": "standard",
+    "governing_law": "standard"
+  },
+  "pdf_sha256": "905d0ed7148bbdaa6602d494c148088eb406e6f9fded5e2db14c278a17c37099"
+}

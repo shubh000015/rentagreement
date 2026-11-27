@@ -1,0 +1,84 @@
+# docker compose up -d                       -> Postgres, Redis, API (:8000), UI (:8501)
+# docker compose --profile local-llm up -d   -> additionally runs Ollama and pulls OLLAMA_MODEL
+name: rentagreement
+
+x-app: &app
+  build: .
+  image: rentagreement:latest
+  env_file: .env
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rent}
+      POSTGRES_DB: rent
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rent -d rent"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  api:
+    <<: *app
+    environment:
+      DATABASE_URL: postgresql+psycopg://rent:${POSTGRES_PASSWORD:-rent}@postgres:5432/rent
+      REDIS_URL: redis://redis:6379/0
+    ports: ["8000:8000"]
+    volumes: [documents:/data/documents]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 10s
+      retries: 10
+
+  ui:
+    <<: *app
+    command: ["streamlit", "run", "ui/streamlit_app.py", "--server.port=8501", "--server.address=0.0.0.0", "--browser.gatherUsageStats=false"]
+    environment:
+      API_URL: http://api:8000
+    ports: ["8501:8501"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [local-llm]
+    restart: unless-stopped
+    volumes: [ollama:/root/.ollama]
+    ports: ["11434:11434"]
+    # Uncomment for NVIDIA GPUs:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
+
+  ollama-pull:
+    image: ollama/ollama:latest
+    profiles: [local-llm]
+    depends_on: [ollama]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["sh", "-c", "sleep 3 && ollama pull ${OLLAMA_MODEL:-qwen2.5:14b-instruct}"]
+    restart: "no"
+
+volumes:
+  pgdata:
+  redisdata:
+  documents:
+  ollama:

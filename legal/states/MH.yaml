@@ -1,0 +1,70 @@
+# Maharashtra — Leave & Licence. Values below are reference values; set `verified_on` only after
+# a practitioner has confirmed them against the current Schedule I.
+code: MH
+name: { en: Maharashtra, hi: महाराष्ट्र }
+rules_version: MH-2026.1
+effective_from: 2017-04-01
+verified_on: null
+sources:
+  - Maharashtra Stamp Act, 1958 — Schedule I, Article 36A (Leave and Licence)
+  - Maharashtra Rent Control Act, 1999 — Sections 24 and 55
+  - https://igrmaharashtra.gov.in (e-Registration of Leave & Licence)
+governing_law:
+  en: the Maharashtra Rent Control Act, 1999 and the Indian Contract Act, 1872
+  hi: महाराष्ट्र किराया नियंत्रण अधिनियम, 1999 तथा भारतीय संविदा अधिनियम, 1872
+terminology:
+  document_title: { en: Leave and Licence Agreement, hi: लीव एंड लाइसेंस करारनामा }
+  landlord: { en: Licensor, hi: लाइसेंसदाता }
+  tenant: { en: Licensee, hi: लाइसेंसधारी }
+max_recommended_months: 60
+stamp_duty:
+  article: Article 36A
+  brackets:
+    - max_months: 60
+      basis: total_rent
+      rate_percent: 0.25
+      deposit: { mode: notional_interest, interest_rate_percent: 10 }
+      minimum: 100
+  rounding: { mode: ceil, step: 100 }
+  fees:
+    - { code: REG_URBAN, label: Registration fee (urban), amount: 1000, area_type: urban }
+    - { code: REG_RURAL, label: Registration fee (rural), amount: 500, area_type: rural }
+    - { code: DHC, label: Document handling charges, amount: 300 }
+registration:
+  mandatory: true
+  authority: Sub-Registrar (IGR Maharashtra e-Registration)
+  note: >-
+    Section 55 of the Maharashtra Rent Control Act, 1999 makes registration of every leave and
+    licence agreement compulsory, whatever its term. Complete IGR e-Registration after eSign.
+estamp:
+  digio_tags: { 100: MH100, 500: MH500, 1000: MH1000 }
+  certificate_prefix: IN-MH
+clauses:
+  add:
+    - id: licence_nature
+      order: 15
+      title: { en: Nature of Licence, hi: लाइसेंस की प्रकृति }
+      body:
+        en: >-
+          This Agreement creates a licence and not a tenancy or lease. The {{ T }} shall have no
+          right, title or interest in the Scheduled Premises, and on expiry or termination the
+          {{ L }} may recover possession under Section 24 of the Maharashtra Rent Control Act, 1999.
+        hi: >-
+          यह करार केवल लाइसेंस सृजित करता है, किरायेदारी या पट्टा नहीं। {{ T }} का अनुसूचित परिसर में
+          कोई अधिकार, स्वत्व या हित नहीं होगा, तथा अवधि समाप्त होने या करार समाप्ति पर {{ L }} महाराष्ट्र
+          किराया नियंत्रण अधिनियम, 1999 की धारा 24 के अंतर्गत कब्ज़ा वापस प्राप्त कर सकेगा।
+    - id: mh_registration
+      order: 940
+      title: { en: Registration, hi: पंजीकरण }
+      body:
+        en: >-
+          The parties shall register this Agreement with the Sub-Registrar as required by Section 55
+          of the Maharashtra Rent Control Act, 1999, and shall cooperate in completing biometric
+          e-Registration.
+        hi: >-
+          पक्षकार महाराष्ट्र किराया नियंत्रण अधिनियम, 1999 की धारा 55 के अनुसार इस करार का उप-पंजीयक
+          के यहाँ पंजीकरण कराएंगे तथा बायोमेट्रिक ई-पंजीकरण पूर्ण करने में सहयोग करेंगे।
+compliance_notes:
+  - >-
+    Maharashtra duty is commonly paid via GRAS during IGR e-Registration. An e-stamped, eSigned
+    agreement is still incomplete until registered.

@@ -1,0 +1,52 @@
+# Delhi — Indian Stamp Act, 1899 (as applicable to Delhi), Schedule IA Article 35 (Lease).
+code: DL
+name: { en: Delhi, hi: दिल्ली }
+rules_version: DL-2026.1
+effective_from: 2001-01-01
+verified_on: null
+sources:
+  - Indian Stamp Act, 1899 (Delhi) — Schedule IA, Article 35 read with Article 15 (Bond)
+  - Registration Act, 1908 — Section 17(1)(d)
+  - https://shcilestamp.com (Delhi e-stamp)
+governing_law:
+  en: the Delhi Rent Control Act, 1958 and the Transfer of Property Act, 1882
+  hi: दिल्ली किराया नियंत्रण अधिनियम, 1958 तथा संपत्ति अंतरण अधिनियम, 1882
+police_verification_required: true
+stamp_duty:
+  article: Article 35 (Lease)
+  brackets:
+    # Term below one year: duty as a bond on the whole amount payable under the lease.
+    - max_months: 11
+      basis: total_rent
+      rate_percent: 2
+    # One to five years: duty as a bond on the average annual rent reserved.
+    - max_months: 60
+      basis: average_annual_rent
+      rate_percent: 2
+  rounding: { mode: ceil, step: 1 }
+  fees:
+    # Actual fee is ~1% of average annual rent + pasting fee; flat estimate for quoting only.
+    - { code: REG_FEE, label: Registration fee (estimate), amount: 1100 }
+registration:
+  mandatory: false
+  required_above_months: 11
+  authority: Sub-Registrar, Delhi
+estamp:
+  digio_tags: { 10: DL10, 50: DL50, 100: DL100, 500: DL500, 1000: DL1000 }
+  certificate_prefix: IN-DL
+clauses:
+  replace:
+    - id: police_verification
+      order: 120
+      title: { en: Tenant Verification, hi: किरायेदार सत्यापन }
+      body:
+        en: >-
+          Before taking possession, the {{ T }} shall furnish identity and address documents, and the
+          {{ L }} shall complete tenant verification with the Delhi Police (online through the Delhi
+          Police citizen portal) as required by the orders in force.
+        hi: >-
+          कब्ज़ा लेने से पहले {{ T }} अपने पहचान एवं पते के दस्तावेज़ उपलब्ध कराएगा, तथा {{ L }} लागू आदेशों
+          के अनुसार दिल्ली पुलिस के पास (दिल्ली पुलिस नागरिक पोर्टल के माध्यम से ऑनलाइन) किरायेदार सत्यापन
+          पूर्ण करेगा।
+compliance_notes:
+  - Tenant police verification is mandatory in Delhi; non-compliance is an offence for the landlord.

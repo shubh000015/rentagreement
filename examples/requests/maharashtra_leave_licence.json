@@ -1,0 +1,70 @@
+{
+  "landlords": [
+    {
+      "full_name": "Sunil Vasant Patil",
+      "relation": "S/o",
+      "relative_name": "Vasant Patil",
+      "age": 58,
+      "mobile": "9820000011",
+      "address": "A-1101, Shanti Heights, Powai, Mumbai 400076"
+    },
+    {
+      "full_name": "Meera Sunil Patil",
+      "relation": "W/o",
+      "relative_name": "Sunil Vasant Patil",
+      "age": 54,
+      "mobile": "9820000012",
+      "address": "A-1101, Shanti Heights, Powai, Mumbai 400076"
+    }
+  ],
+  "tenants": [
+    {
+      "full_name": "Arjun Mehta",
+      "relation": "S/o",
+      "relative_name": "Kiran Mehta",
+      "age": 31,
+      "mobile": "9820000013",
+      "address": "22, Civil Lines, Jaipur, Rajasthan 302006"
+    },
+    {
+      "full_name": "Kavya Rao",
+      "relation": "D/o",
+      "relative_name": "Prakash Rao",
+      "age": 30,
+      "mobile": "9820000014",
+      "address": "5, Jayanagar 4th Block, Bengaluru 560011"
+    }
+  ],
+  "property": {
+    "address": "Flat 704, Lake View Residency, Hiranandani Gardens, Powai",
+    "city": "Mumbai",
+    "state_code": "MH",
+    "pincode": "400076",
+    "area_type": "urban",
+    "property_type": "apartment",
+    "bhk": 2,
+    "carpet_area_sqft": 780,
+    "furnishing": "fully_furnished"
+  },
+  "terms": {
+    "monthly_rent": "55000",
+    "security_deposit": "200000",
+    "maintenance_monthly": "4500",
+    "maintenance_paid_by": "landlord",
+    "start_date": "2027-01-01",
+    "duration_months": 11,
+    "rent_due_day": 7,
+    "notice_period_months": 2,
+    "lock_in_months": 6,
+    "payment_mode": "upi",
+    "stamp_duty_paid_by": "shared"
+  },
+  "fixtures": [
+    { "name": "Double bed with mattress", "quantity": 2 },
+    { "name": "Wardrobe", "quantity": 2 },
+    { "name": "Refrigerator", "quantity": 1 },
+    { "name": "Washing machine", "quantity": 1 }
+  ],
+  "custom_clauses": ["Tenant will paint the flat when vacating", "Parking allowed in the society"],
+  "language": "en"
+}

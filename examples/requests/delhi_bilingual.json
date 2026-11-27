@@ -1,0 +1,59 @@
+{
+  "landlords": [
+    {
+      "full_name": "Rajesh Kumar Sharma",
+      "relation": "S/o",
+      "relative_name": "Mohan Lal Sharma",
+      "age": 52,
+      "mobile": "9811000001",
+      "address": "B-42, Lajpat Nagar II, New Delhi 110024",
+      "pan": "ABCPS1234K"
+    }
+  ],
+  "tenants": [
+    {
+      "full_name": "Ananya Iyer",
+      "relation": "D/o",
+      "relative_name": "Suresh Iyer",
+      "age": 29,
+      "mobile": "9811000002",
+      "email": "ananya@example.com",
+      "address": "14, Gandhi Road, T. Nagar, Chennai 600017"
+    }
+  ],
+  "property": {
+    "address": "Flat 302, Tower B, Green Meadows, Sector 12, Dwarka",
+    "city": "New Delhi",
+    "state_code": "DL",
+    "pincode": "110075",
+    "property_type": "apartment",
+    "bhk": 2,
+    "carpet_area_sqft": 950,
+    "furnishing": "semi_furnished"
+  },
+  "terms": {
+    "monthly_rent": "28000",
+    "security_deposit": "56000",
+    "maintenance_monthly": "2000",
+    "maintenance_paid_by": "tenant",
+    "start_date": "2027-01-01",
+    "duration_months": 11,
+    "rent_due_day": 5,
+    "notice_period_months": 1,
+    "lock_in_months": 3,
+    "payment_mode": "bank_transfer",
+    "stamp_duty_paid_by": "tenant"
+  },
+  "fixtures": [
+    { "name": "Ceiling fan", "quantity": 3 },
+    { "name": "Split air conditioner", "quantity": 2 },
+    { "name": "Geyser", "quantity": 1 },
+    { "name": "Modular kitchen with chimney", "quantity": 1 }
+  ],
+  "custom_clauses": [
+    "Tenant can keep a pet dog",
+    "No smoking inside the flat",
+    "Landlord will give rent receipts for HRA"
+  ],
+  "language": "bilingual"
+}

@@ -1,0 +1,47 @@
+# Tamil Nadu — Indian Stamp Act, 1899 (TN), Article 35, plus the TN tenancy regulation act.
+code: TN
+name: { en: Tamil Nadu, hi: तमिलनाडु }
+rules_version: TN-2026.1
+effective_from: 2019-02-22
+verified_on: null
+sources:
+  - Indian Stamp Act, 1899 (Tamil Nadu amendment) — Schedule I, Article 35
+  - Tamil Nadu Regulation of Rights and Responsibilities of Landlords and Tenants Act, 2017 (s.4, s.11)
+  - https://tenancy.tn.gov.in
+governing_law:
+  en: >-
+    the Tamil Nadu Regulation of Rights and Responsibilities of Landlords and Tenants Act, 2017
+  hi: तमिलनाडु मकान मालिक एवं किरायेदार अधिकार एवं दायित्व विनियमन अधिनियम, 2017
+max_deposit_months: 3
+stamp_duty:
+  article: Article 35 (Lease)
+  brackets:
+    - max_months: 60
+      basis: total_rent
+      rate_percent: 1
+      deposit: { mode: include }
+  rounding: { mode: ceil, step: 1 }
+registration:
+  mandatory: true
+  authority: Rent Authority (tenancy.tn.gov.in)
+  note: >-
+    Every tenancy in Tamil Nadu must be intimated to the Rent Authority within 90 days of execution
+    to obtain a Tenancy Registration Number.
+estamp:
+  digio_tags: { 20: TN20, 100: TN100, 500: TN500, 1000: TN1000 }
+  certificate_prefix: IN-TN
+clauses:
+  add:
+    - id: tn_rent_authority
+      order: 940
+      title: { en: Intimation to Rent Authority, hi: किराया प्राधिकरण को सूचना }
+      body:
+        en: >-
+          The {{ L }} and the {{ T }} shall jointly intimate this tenancy to the Rent Authority within
+          90 days of execution under the Tamil Nadu Regulation of Rights and Responsibilities of
+          Landlords and Tenants Act, 2017, and the Tenancy Registration Number so issued shall form
+          part of this Agreement.
+        hi: >-
+          {{ L }} एवं {{ T }} इस करार के निष्पादन के 90 दिनों के भीतर तमिलनाडु मकान मालिक एवं किरायेदार
+          अधिकार एवं दायित्व विनियमन अधिनियम, 2017 के अंतर्गत किराया प्राधिकरण को इस किरायेदारी की संयुक्त
+          सूचना देंगे, तथा जारी की गई किरायेदारी पंजीकरण संख्या इस करार का भाग होगी।
