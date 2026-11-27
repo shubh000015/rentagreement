@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from rentagreement.api.app import app
+from rentagreement.integrations.setu import _normalise
 from rentagreement.logging_setup import redact
 
 WEBHOOK_SECRET = "whsec-test"
@@ -78,6 +79,19 @@ def test_digio_webhook_signature(client: TestClient) -> None:
     assert (
         client.post("/webhooks/digio", content=bad_json, headers={"x-digio-checksum": sig}).status_code == 400
     )
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("sign_complete", "completed"),
+        ("incomplete", "pending"),
+        ("not_completed", "pending"),
+        ("SIGN_EXPIRED", "expired"),
+    ],
+)
+def test_setu_status_mapping_is_exact(raw: str, expected: str) -> None:
+    assert _normalise(raw) == expected
 
 
 @pytest.mark.parametrize(

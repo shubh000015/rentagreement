@@ -122,7 +122,7 @@ class DigioESignProvider:
 
 def verify_digio_webhook(body: bytes, signature: str | None, secret: str) -> bool:
     """HMAC-SHA256 of the raw body with the webhook secret configured in the Digio dashboard."""
-    if not signature:
+    if not secret or not signature:  # an empty key would make any HMAC forgeable
         return False
     expected = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected.encode(), signature.strip().lower().encode())

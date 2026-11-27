@@ -22,17 +22,17 @@ from rentagreement.integrations.types import (
 _POSITIONS = ("bottom-left", "bottom-right")
 
 
+_STATUS: dict[str, SignStatus] = {
+    **dict.fromkeys(("sign_complete", "completed", "signed", "success"), "completed"),
+    **dict.fromkeys(("sign_expired", "expired"), "expired"),
+    **dict.fromkeys(("sign_failed", "failed", "error"), "failed"),
+    **dict.fromkeys(("sign_cancelled", "cancelled", "canceled", "deleted"), "cancelled"),
+}
+
+
 def _normalise(raw: str) -> SignStatus:
-    raw = raw.lower()
-    if "complete" in raw or raw in {"signed", "success"}:
-        return "completed"
-    if "expire" in raw:
-        return "expired"
-    if "fail" in raw or "error" in raw:
-        return "failed"
-    if "cancel" in raw or "delete" in raw:
-        return "cancelled"
-    return "pending"
+    """Exact matches only: e.g. "incomplete" must stay pending, not read as completed."""
+    return _STATUS.get(raw.lower(), "pending")
 
 
 class SetuESignProvider:
@@ -74,7 +74,8 @@ class SetuESignProvider:
                 "for agreements with more parties"
             )
         pages = page_count(pdf)
-        # Signers initial every page except an annexed stamp certificate (page 1 when present).
+        # Signers initial every page except an annexed stamp certificate. SHCIL e-stamp
+        # certificates are single-page, so when one is annexed it is page 1.
         first = 2 if stamp is not None and stamp.certificate is not None else 1
         on_pages = [str(p) for p in range(first, pages + 1)]
 
@@ -143,7 +144,10 @@ class SetuESignProvider:
         url = meta.get("downloadUrl")
         if not url:
             raise ProviderError("setu", "download URL not available yet", retryable=True)
-        resp = httpx.get(url, timeout=60.0, follow_redirects=True)
+        try:
+            resp = httpx.get(url, timeout=60.0, follow_redirects=True)
+        except httpx.HTTPError as exc:
+            raise ProviderError("setu", f"signed PDF download failed: {exc}", retryable=True) from exc
         if resp.status_code != 200 or not resp.content.startswith(b"%PDF"):
             raise ProviderError("setu", f"signed PDF download failed ({resp.status_code})", retryable=True)
         return resp.content

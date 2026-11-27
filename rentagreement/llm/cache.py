@@ -56,10 +56,11 @@ class RedisCache:
     def get(self, key: str) -> dict[str, Any] | None:
         try:
             raw = self._client.get(key)
+            value = json.loads(raw) if raw else None
         except Exception as exc:  # cache must never break drafting
             log.warning("redis get failed", extra={"error": str(exc)})
             return None
-        return json.loads(raw) if raw else None
+        return value if isinstance(value, dict) else None
 
     def set(self, key: str, value: dict[str, Any], ttl_s: int) -> None:
         try:

@@ -128,7 +128,7 @@ class OpenAIProvider:
         body = resp.json()
         usage = body.get("usage", {})
         return Completion(
-            text=body["choices"][0]["message"]["content"],
+            text=body["choices"][0]["message"].get("content") or "",  # null on refusals
             provider=self.name,
             model=self._model,
             input_tokens=usage.get("prompt_tokens", 0),

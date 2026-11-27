@@ -62,7 +62,7 @@ class DemoStampingProvider:
         certificate: StampCertificate | None,
         context: StampContext,
     ) -> StampPlan:
-        now = datetime.now(UTC)
+        now = datetime.now(IST)
         number = f"DEMO-{cfg.code}{now:%Y%m%d}{secrets.token_hex(4).upper()}"
         amount = quote.stamp_duty.to_integral_value(rounding=ROUND_CEILING)
         html = self._renderer.render_page(
@@ -94,7 +94,7 @@ class DemoStampingProvider:
                 number=number,
                 amount=amount,
                 state_code=cfg.code,
-                issued_on=now.astimezone(IST).date(),
+                issued_on=now.date(),
                 first_party=context.first_party,
                 pdf_path=path,
                 sha256=digest,

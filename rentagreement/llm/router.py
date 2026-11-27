@@ -64,7 +64,8 @@ class UsageMeter:
             self.tokens_in += call.input_tokens
             self.tokens_out += call.output_tokens
             self.cost_inr += call.cost_inr
-            self.by_provider[call.provider] = self.by_provider.get(call.provider, 0) + 1
+            if not call.cached:
+                self.by_provider[call.provider] = self.by_provider.get(call.provider, 0) + 1
 
     def snapshot(self) -> dict[str, Any]:
         with self._lock:

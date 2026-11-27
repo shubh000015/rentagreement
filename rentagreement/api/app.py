@@ -1,6 +1,7 @@
 """HTTP API.
 
-Drafting endpoints (`/quote`, `/agreements`, documents) cost nothing per agreement. Execution
+Drafting endpoints (`/quote`, `/agreements`, documents) cost nothing per agreement beyond an
+occasional LLM call for an unusual custom clause. Execution
 endpoints (`/approve` onwards) spend real money on stamp duty and eSign, so they sit behind an
 explicit human approval. In demo mode the same endpoints drive the specimen providers.
 """
@@ -330,7 +331,9 @@ async def refresh(agreement_id: str, sup: Sup) -> AgreementView:
 @app.get("/esign/callback/{provider}", response_class=HTMLResponse)
 async def esign_callback(provider: str, agreement_id: str, sup: Sup) -> str:
     """Browser redirect target after a signer finishes the ESP flow."""
-    if sup.s.repo.get(agreement_id) is not None:
+    rec = sup.s.repo.get(agreement_id)
+    # Public endpoint: it may only poll signature status, never re-run other failed steps.
+    if rec is not None and rec.stage == Stage.AWAITING_SIGNATURES:
         try:
             await run_in_threadpool(sup.refresh, agreement_id)
         except RentAgreementError:

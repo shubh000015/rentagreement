@@ -83,4 +83,3 @@ class CertificateMeta(BaseModel):
     number: str = Field(pattern=r"^IN-[A-Z]{2}\d{8,20}[A-Z]$")
     amount: Decimal = Field(gt=0)
     issued_on: date
-    first_party: str | None = None
