@@ -1,3 +1,5 @@
+"""Provider HTTP client with money-safe retries: non-idempotent calls retry only if never sent."""
+
 from __future__ import annotations
 
 import logging

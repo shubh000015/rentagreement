@@ -1,3 +1,5 @@
+"""Shared fixtures: in-memory providers, fake PDF/LLM/eSign doubles and a sample request."""
+
 from __future__ import annotations
 
 import io
@@ -69,10 +71,10 @@ class FakeLLM:
 class FakeStamping:
     name = "digio"
 
-    def prepare(self, *, quote: Any, cfg: Any, certificate: Any) -> StampPlan:
+    def prepare(self, *, quote: Any, cfg: Any, certificate: Any, context: Any) -> StampPlan:
         from rentagreement.integrations.estamp import DigioStampingProvider
 
-        return DigioStampingProvider().prepare(quote=quote, cfg=cfg, certificate=certificate)
+        return DigioStampingProvider().prepare(quote=quote, cfg=cfg, certificate=certificate, context=context)
 
 
 class FakeESign:
@@ -133,8 +135,10 @@ def make_router(*providers: Any) -> LLMRouter:
 
 @pytest.fixture
 def make_services(settings: Settings):  # type: ignore[no-untyped-def]
-    def _make(llm: LLMRouter | None = None, esign: FakeESign | None = None) -> Services:
+    def _make(llm: LLMRouter | None = None, esign: FakeESign | None = None, demo: bool = False) -> Services:
         services = build_services(settings, llm=llm or make_router(), pdf=FakePdf())
+        if demo:  # no credentials in `settings`, so the real factories resolve to demo providers
+            return services
         services.stamping_factory = FakeStamping
         fake = esign or FakeESign()
         services.esign_factory = lambda: fake

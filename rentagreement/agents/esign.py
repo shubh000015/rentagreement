@@ -1,3 +1,5 @@
+"""Execution agents: open the Aadhaar eSign request, track it, and seal the completed agreement."""
+
 from __future__ import annotations
 
 import logging
@@ -9,7 +11,7 @@ from rentagreement.agents.drafting import DraftResult
 from rentagreement.agents.state import AgreementState, Stage
 from rentagreement.domain.models import AgreementRequest
 from rentagreement.domain.money import format_inr
-from rentagreement.drafting import StampNote, page_count, prepend_pdf
+from rentagreement.drafting import StampNote, concat_pdfs, page_count
 from rentagreement.errors import ProviderError, ReconciliationRequired
 from rentagreement.integrations.types import (
     SignatureSession,
@@ -67,16 +69,22 @@ class ESignAgent:
             certificates=", ".join(plan.certificate_numbers),
         )
         base = self.s.renderer.base_context(req, cfg, registration_required=quote.registration_required)
+        provider = self.s.esign()
         html = self.s.renderer.render_html(
-            req, cfg, draft.clauses, reference=state["reference"], base=base, watermark=False, stamp=note
+            req,
+            cfg,
+            draft.clauses,
+            reference=state["reference"],
+            base=base,
+            watermark="SPECIMEN" if "demo" in (plan.provider, provider.name) else None,
+            stamp=note,
         )
         pdf = self.s.pdf(html)
         if plan.certificate is not None:
-            pdf = prepend_pdf(self.s.store.get(plan.certificate.pdf_path), pdf)
+            pdf = concat_pdfs(self.s.store.get(plan.certificate.pdf_path), pdf)
         path, digest = self.s.store.put(state["agreement_id"], "execution.pdf", pdf)
         execution_doc = {"path": path, "sha256": digest, "pages": page_count(pdf)}
 
-        provider = self.s.esign()
         # Persist intent *before* the paid call so a crash can never cause a silent duplicate.
         self._checkpoint(state["agreement_id"], {"esign_inflight": True, "execution_doc": execution_doc})
         redirect = (

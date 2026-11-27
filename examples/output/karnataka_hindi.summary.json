@@ -1,5 +1,5 @@
 {
-  "reference": "RA-2026-8EC53C",
+  "reference": "RA-2026-36F666",
   "quote": {
     "state_code": "KA",
     "rules_version": "KA-2026.1",
@@ -33,7 +33,6 @@
     "registration_required": false,
     "registration_authority": "Sub-Registrar, Karnataka (Kaveri Online)",
     "warnings": [
-      "Karnataka duty rules (KA-2026.1) are not yet marked as legally verified; confirm with a practitioner before production use.",
       "The Karnataka Rent Act, 1999 requires tenancy agreements to be in writing; keep the signed copy."
     ],
     "rules_verified": false,
@@ -42,7 +41,6 @@
   "compliance": {
     "blocking": [],
     "warnings": [
-      "Karnataka duty rules (KA-2026.1) are not yet marked as legally verified; confirm with a practitioner before production use.",
       "The Karnataka Rent Act, 1999 requires tenancy agreements to be in writing; keep the signed copy."
     ]
   },
@@ -78,5 +76,5 @@
     "electronic_execution": "standard",
     "governing_law": "standard"
   },
-  "pdf_sha256": "f8ef12c70b88372606ff040a779a277c993ab375461b3ca946da932833e68ddf"
+  "pdf_sha256": "639e7a779d4745e09a7b66639f1c71407e1cad9fbec0293c395688a3dfc0fdff"
 }

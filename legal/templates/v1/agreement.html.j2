@@ -5,8 +5,8 @@
 <title>{{ title.en }} — {{ reference }}</title>
 <style>{{ css | safe }}</style>
 </head>
-<body class="{{ 'draft' if watermark else 'final' }}">
-{% if watermark %}<div class="watermark">DRAFT</div>{% endif %}
+<body>
+{% if watermark %}<div class="watermark">{{ watermark }}</div>{% endif %}
 
 {%- macro party_line(p, lang) -%}
   {%- if lang == 'hi' -%}

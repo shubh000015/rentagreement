@@ -1,5 +1,5 @@
 {
-  "reference": "RA-2026-1BDE7B",
+  "reference": "RA-2026-64BF27",
   "quote": {
     "state_code": "MH",
     "rules_version": "MH-2026.1",
@@ -45,7 +45,6 @@
     "registration_authority": "Sub-Registrar (IGR Maharashtra e-Registration)",
     "warnings": [
       "Section 55 of the Maharashtra Rent Control Act, 1999 makes registration of every leave and licence agreement compulsory, whatever its term. Complete IGR e-Registration after eSign.",
-      "Maharashtra duty rules (MH-2026.1) are not yet marked as legally verified; confirm with a practitioner before production use.",
       "Maharashtra duty is commonly paid via GRAS during IGR e-Registration. An e-stamped, eSigned agreement is still incomplete until registered."
     ],
     "rules_verified": false,
@@ -55,7 +54,6 @@
     "blocking": [],
     "warnings": [
       "Section 55 of the Maharashtra Rent Control Act, 1999 makes registration of every leave and licence agreement compulsory, whatever its term. Complete IGR e-Registration after eSign.",
-      "Maharashtra duty rules (MH-2026.1) are not yet marked as legally verified; confirm with a practitioner before production use.",
       "Maharashtra duty is commonly paid via GRAS during IGR e-Registration. An e-stamped, eSigned agreement is still incomplete until registered.",
       "Rent exceeds ₹50,000/month: an individual/HUF tenant must deduct TDS under s.194-IB."
     ]
@@ -96,5 +94,5 @@
     "electronic_execution": "standard",
     "governing_law": "standard"
   },
-  "pdf_sha256": "905d0ed7148bbdaa6602d494c148088eb406e6f9fded5e2db14c278a17c37099"
+  "pdf_sha256": "cc348fde47ebb3c53456b4597837e76c0063d237a6b2a02de60b9fd7ee605bd5"
 }

@@ -1,3 +1,5 @@
+"""ComplianceAgent: stamp duty and statutory checks, computed purely from code and state YAML."""
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -6,6 +8,7 @@ from typing import Any
 from rentagreement.agents.deps import Services
 from rentagreement.agents.state import AgreementState, Stage
 from rentagreement.domain.models import AgreementRequest
+from rentagreement.domain.money import format_inr
 from rentagreement.errors import ComplianceError
 from rentagreement.stamp_duty import calculate_stamp_duty
 
@@ -15,6 +18,7 @@ _TDS_194IB_THRESHOLD = Decimal(50_000)
 
 
 def assess(req: AgreementRequest, services: Services) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return (stamp duty quote, {"blocking": [...], "warnings": [...]}). Shared with `/quote`."""
     cfg = services.registry.get(req.property.state_code)
     quote = calculate_stamp_duty(req.terms, req.property, cfg)
     blocking: list[str] = []
@@ -25,7 +29,7 @@ def assess(req: AgreementRequest, services: Services) -> tuple[dict[str, Any], d
         if req.terms.security_deposit > cap:
             blocking.append(
                 f"{cfg.name.en} caps the residential security deposit at {cfg.max_deposit_months} "
-                f"months' rent (₹{cap:,.0f}); requested ₹{req.terms.security_deposit:,.0f}."
+                f"months' rent ({format_inr(cap)}); requested {format_inr(req.terms.security_deposit)}."
             )
     if req.terms.payment_mode.value == "cash" and req.terms.monthly_rent >= _CASH_LIMIT:
         blocking.append("Cash receipts of ₹2,00,000 or more are prohibited (Income-tax Act s.269ST).")
@@ -34,13 +38,16 @@ def assess(req: AgreementRequest, services: Services) -> tuple[dict[str, Any], d
             "Rent exceeds ₹50,000/month: an individual/HUF tenant must deduct TDS under s.194-IB."
         )
     if cfg.police_verification_required:
-        warnings.append("Police verification of the tenant is mandatory in this state.")
+        warnings.append(
+            f"Tenant police verification is mandatory in {cfg.name.en}; "
+            "skipping it is an offence for the landlord."
+        )
 
     return quote.model_dump(mode="json"), {"blocking": blocking, "warnings": warnings}
 
 
 class ComplianceAgent:
-    """Stamp duty + statutory checks. Pure code + YAML config: zero LLM tokens."""
+    """Blocks agreements that cannot lawfully proceed; records advisories otherwise."""
 
     name = "compliance"
 

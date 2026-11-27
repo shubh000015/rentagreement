@@ -1,3 +1,5 @@
+"""PDF rendering (WeasyPrint, free and local) and small pypdf helpers."""
+
 from __future__ import annotations
 
 import io
@@ -33,10 +35,10 @@ def page_count(pdf: bytes) -> int:
     return len(PdfReader(io.BytesIO(pdf)).pages)
 
 
-def prepend_pdf(cover: bytes, document: bytes) -> bytes:
-    """Place e.g. an e-stamp certificate before the agreement pages."""
+def concat_pdfs(*documents: bytes) -> bytes:
+    """Join PDFs in order, e.g. e-stamp certificate + agreement + signature certificate."""
     writer = PdfWriter()
-    for source in (cover, document):
+    for source in documents:
         for page in PdfReader(io.BytesIO(source)).pages:
             writer.add_page(page)
     out = io.BytesIO()

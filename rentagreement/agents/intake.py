@@ -1,3 +1,5 @@
+"""IntakeAgent: validates and normalises the request, raising advisories for unusual terms."""
+
 from __future__ import annotations
 
 from datetime import date, timedelta

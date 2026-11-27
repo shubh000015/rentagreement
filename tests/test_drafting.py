@@ -1,3 +1,5 @@
+"""Drafting: template rendering, clause library, LLM fallback and safety guards."""
+
 from __future__ import annotations
 
 from typing import Any

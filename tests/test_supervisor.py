@@ -1,3 +1,5 @@
+"""Supervisor: end-to-end flow, human gates, retries, reconciliation and audit integrity."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -57,7 +59,7 @@ def test_cannot_pay_before_draft_or_with_unreviewed_clauses(
     state = sup.start(
         {**request_payload, "custom_clauses": ["Tenant may use the terrace garden on weekends"]}
     )
-    with pytest.raises(ComplianceError, match="Review flagged"):
+    with pytest.raises(ComplianceError, match="highlighted clauses"):
         sup.approve_payment(state["agreement_id"], "ops", acknowledge_review=False)
     state = sup.approve_payment(state["agreement_id"], "ops", acknowledge_review=True)
     assert state["stage"] == "awaiting_signatures"

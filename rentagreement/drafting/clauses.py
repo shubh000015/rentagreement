@@ -1,3 +1,5 @@
+"""Clause catalogue: versioned YAML clauses, state overrides and the custom-term library matcher."""
+
 from __future__ import annotations
 
 import re

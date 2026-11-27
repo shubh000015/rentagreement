@@ -1,3 +1,10 @@
+"""DraftingAgent: produces the bilingual draft agreement (HTML + watermarked PDF).
+
+Standard and state-specific clauses are rendered from versioned YAML templates. Free-text custom
+terms are matched against a curated clause library first; only misses reach a language model,
+whose output is schema-validated, cached, risk-rated and checked for altered figures.
+"""
+
 from __future__ import annotations
 
 import logging
@@ -138,7 +145,7 @@ class DraftingAgent:
         ]
 
         html = renderer.render_html(
-            req, cfg, clauses, reference=state["reference"], base=base, watermark=True
+            req, cfg, clauses, reference=state["reference"], base=base, watermark="DRAFT"
         )
         pdf = self.s.pdf(html)
         agreement_id = state["agreement_id"]
@@ -178,7 +185,7 @@ class DraftingAgent:
             )
 
         if not self.s.llm.available:
-            return self._verbatim(index, text, "No LLM configured; included as written."), None
+            return self._verbatim(index, text), None
 
         L, T = cfg.terminology.landlord, cfg.terminology.tenant
         try:
@@ -197,14 +204,17 @@ class DraftingAgent:
             )
         except ProviderError as exc:
             log.warning("custom clause fell back to verbatim", extra={"error": str(exc)[:200]})
-            return self._verbatim(index, text, "LLM unavailable; included as written."), None
+            return self._verbatim(index, text), None
 
         value = outcome.value
         notes = []
         if value.risk != "low":
-            notes.append(f"Risk {value.risk}: {value.risk_reason or 'review wording'}")
+            notes.append(
+                f"{'May not be enforceable' if value.risk == 'high' else 'Wording may be ambiguous'}: "
+                f"{value.risk_reason or 'please review this clause with both parties.'}"
+            )
         if not _numbers_preserved(text, value.body_en):
-            notes.append("Figures differ from the request; verify amounts and dates.")
+            notes.append("Please confirm the amounts and dates in this clause match what was agreed.")
         return (
             RenderedClause(
                 id=f"custom_{index + 1}",
@@ -218,14 +228,15 @@ class DraftingAgent:
         )
 
     @staticmethod
-    def _verbatim(index: int, text: str, note: str) -> RenderedClause:
+    def _verbatim(index: int, text: str) -> RenderedClause:
+        """Fallback when no language model is reachable: never block a draft on an LLM."""
         return RenderedClause(
             id=f"custom_{index + 1}",
             title={"en": "Additional Term", "hi": "अतिरिक्त शर्त"},
             body={"en": text, "hi": f"{text} (मूल पाठ अंग्रेज़ी में)"},
             source="verbatim",
             needs_review=True,
-            review_note=note,
+            review_note="Included exactly as you wrote it. Please check the wording reads as intended.",
         )
 
     @staticmethod

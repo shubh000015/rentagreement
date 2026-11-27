@@ -1,5 +1,5 @@
 {
-  "reference": "RA-2026-5A9EF8",
+  "reference": "RA-2026-CE8257",
   "quote": {
     "state_code": "DL",
     "rules_version": "DL-2026.1",
@@ -22,19 +22,14 @@
     ],
     "registration_required": false,
     "registration_authority": "Sub-Registrar, Delhi",
-    "warnings": [
-      "Delhi duty rules (DL-2026.1) are not yet marked as legally verified; confirm with a practitioner before production use.",
-      "Tenant police verification is mandatory in Delhi; non-compliance is an offence for the landlord."
-    ],
+    "warnings": [],
     "rules_verified": false,
     "input_hash": "fdd3d393f6ceff24638cf5b861b0bcc0e399b09df11094bb231bdb415db25e3c"
   },
   "compliance": {
     "blocking": [],
     "warnings": [
-      "Delhi duty rules (DL-2026.1) are not yet marked as legally verified; confirm with a practitioner before production use.",
-      "Tenant police verification is mandatory in Delhi; non-compliance is an offence for the landlord.",
-      "Police verification of the tenant is mandatory in this state."
+      "Tenant police verification is mandatory in Delhi; skipping it is an offence for the landlord."
     ]
   },
   "draft_stats": {
@@ -72,5 +67,5 @@
     "electronic_execution": "standard",
     "governing_law": "standard"
   },
-  "pdf_sha256": "bd4c007da212d936aa34a75613128aaa64359a1476ce16641e8cb3ae4d8eb8ba"
+  "pdf_sha256": "ce044f72e1482f98776f529dd79b14809c19afb9792852d264f21594f4703dde"
 }

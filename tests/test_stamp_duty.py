@@ -1,3 +1,5 @@
+"""Stamp duty engine and denomination planner, checked against hand-computed values."""
+
 from __future__ import annotations
 
 from datetime import date
@@ -75,10 +77,10 @@ def test_karnataka_cap(registry: StateRegistry) -> None:
     assert any(line.label == "Cap applied" for line in q.breakdown)
 
 
-def test_unverified_rules_are_flagged(registry: StateRegistry) -> None:
+def test_unverified_rules_are_flagged_for_operators_only(registry: StateRegistry) -> None:
     q = calculate_stamp_duty(terms(), prop("TN"), registry.get("TN"))
     assert not q.rules_verified
-    assert any("verified" in w for w in q.warnings)
+    assert not any("verified" in w for w in q.warnings)
 
 
 def test_quote_is_deterministic(registry: StateRegistry) -> None:

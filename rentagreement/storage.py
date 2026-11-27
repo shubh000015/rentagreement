@@ -1,3 +1,5 @@
+"""Document storage for generated PDFs and certificates on local disk."""
+
 from __future__ import annotations
 
 import hashlib

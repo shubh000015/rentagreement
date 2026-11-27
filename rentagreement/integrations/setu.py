@@ -1,3 +1,5 @@
+"""Setu adapter: Aadhaar eSign on an uploaded PDF (document, signature, download)."""
+
 from __future__ import annotations
 
 from datetime import UTC, datetime

@@ -14,8 +14,8 @@ Supported states today: **Delhi, Karnataka, Maharashtra (leave & licence), Tamil
 state is one YAML file (see below).
 
 > **Legal status of the bundled rules.** Duty rates in `legal/states/*.yaml` are reference values
-> with their statutory sources. Each state stays marked `verified_on: null` (shown as a warning on
-> every quote) until a practitioner confirms it. Agreements longer than 11 months, every
+> with their statutory sources. Each state stays marked `verified_on: null` (logged as a warning at
+> API start-up and exposed as `verified` in `GET /states`) until a practitioner confirms it. Agreements longer than 11 months, every
 > Maharashtra L&L, and Tamil Nadu tenancies need registration in addition to eSign; the system
 > detects this and says so.
 
@@ -24,7 +24,7 @@ state is one YAML file (see below).
 ## Run it
 
 ```bash
-cp .env.example .env          # add provider credentials (see next section)
+cp .env.example .env          # works as-is in demo mode; add keys later to go live
 docker compose up -d          # Postgres, Redis, API :8000, UI :8501
 open http://localhost:8501    # Streamlit UI  ·  API docs: http://localhost:8000/docs
 ```
@@ -33,10 +33,26 @@ Optional local LLM (free inference for custom clauses):
 
 ```bash
 docker compose --profile local-llm up -d   # adds Ollama and pulls OLLAMA_MODEL
+# then set OLLAMA_BASE_URL=http://ollama:11434 in .env
 ```
 
-Without any credentials, the whole free layer works: you can quote, draft and download
-agreements. The paid steps fail with a clear `Missing credentials: …` message until keys are set.
+### Demo mode → live in one step
+
+With an empty `.env` the complete workflow runs in **demo mode**:
+
+| Step | Demo mode (no keys) | Live (keys in `.env`) |
+| --- | --- | --- |
+| Draft, stamp duty, compliance | Real: templates, clause library, YAML rules | Same |
+| Custom clauses | Included verbatim and flagged for review | Drafted by Ollama / OpenAI / Anthropic |
+| e-Stamp | Specimen certificate (SHCIL layout, `DEMO-…` number) | Digio e-stamp papers or uploaded SHCIL certificate |
+| Aadhaar eSign | Hosted OTP screen (`/demo/esign/…`), any 6 digits | Digio or Setu Aadhaar eSign |
+| Signed PDF | e-stamp + agreement + signature certificate | Provider-signed PDF |
+
+Every demo artefact is watermarked **SPECIMEN** and says it is not legally valid; the UI shows a
+demo banner. Providers default to `auto`, so **adding credentials is the only switch**:
+`DIGIO_CLIENT_ID` + `DIGIO_CLIENT_SECRET` turns on Digio e-stamp and eSign; Setu keys alone turn on
+Setu eSign with SHCIL-certificate upload. Restart the API (`docker compose up -d`) after editing
+`.env`; `GET /health` reports `"mode": "live"` and the active providers.
 
 Render the bundled examples (no network or keys needed):
 
@@ -54,18 +70,19 @@ Tests: `pip install -e ".[dev]" && pytest`.
 | --- | --- | --- |
 | `DIGIO_CLIENT_ID`, `DIGIO_CLIENT_SECRET` | e-stamp **and** Aadhaar eSign (default) | [digio.in](https://www.digio.in) → sales onboarding; sandbox keys first. Configure e-stamp **tags** per state/denomination in the Digio dashboard and copy the names into `legal/states/<CODE>.yaml → estamp.digio_tags`. |
 | `DIGIO_WEBHOOK_SECRET` | Instant completion updates (optional, polling is the fallback) | Digio dashboard → Webhooks; URL `{PUBLIC_BASE_URL}/webhooks/digio` |
-| `SETU_CLIENT_ID`, `SETU_CLIENT_SECRET`, `SETU_PRODUCT_INSTANCE_ID` | Aadhaar eSign via Setu (`ESIGN_PROVIDER=setu`) | [setu.co/data/esign](https://setu.co/data/esign) → Bridge console |
+| `SETU_CLIENT_ID`, `SETU_CLIENT_SECRET`, `SETU_PRODUCT_INSTANCE_ID` | Aadhaar eSign via Setu (used automatically when Digio keys are absent) | [setu.co/data/esign](https://setu.co/data/esign) → Bridge console |
 | `OPENAI_API_KEY` | LLM fallback (optional) | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) |
 | `ANTHROPIC_API_KEY` | Second LLM fallback (optional) | [console.anthropic.com](https://console.anthropic.com/settings/keys) |
 
-Two supported paid configurations:
+Two supported live configurations (selected automatically from the keys present, or explicitly
+via `STAMPING_PROVIDER` / `ESIGN_PROVIDER`):
 
-- **`STAMPING_PROVIDER=digio` + `ESIGN_PROVIDER=digio`** (default, fully automated). Digio
-  attaches pre-procured state e-stamp papers to the signing document in the same API call.
-  Nothing is consumed unless the sign request is created.
-- **`STAMPING_PROVIDER=certificate` + `ESIGN_PROVIDER=setu`** (cheapest). The operator buys the
-  e-stamp certificate on [shcilestamp.com](https://www.shcilestamp.com) and uploads it in the UI.
-  The system checks the number format, state, amount ≥ duty and age, then annexes it as page 1.
+- **Digio e-stamp + Digio eSign** (fully automated). Digio attaches pre-procured state e-stamp
+  papers to the signing document in the same API call. Nothing is consumed unless the sign
+  request is created.
+- **SHCIL certificate + Setu eSign** (cheapest). The operator buys the e-stamp certificate on
+  [shcilestamp.com](https://www.shcilestamp.com) and uploads it in the UI. The system checks the
+  number format, state, amount ≥ duty and age, then annexes it as page 1.
 
 Every variable is documented in [`.env.example`](.env.example).
 
@@ -166,8 +183,8 @@ flowchart LR
     DR -->|gate: operator approves payment| ST
     DR -. cache miss .-> LLM[(Ollama → GPT-4o-mini → Haiku)]
     LLM <--> RD[(Redis cache)]
-    ST --> DG[Digio e-Stamp / SHCIL cert]
-    ES --> SIGN[Digio / Setu Aadhaar eSign]
+    ST --> DG[Digio e-Stamp / SHCIL cert / demo specimen]
+    ES --> SIGN[Digio / Setu / demo Aadhaar eSign]
     SUP --> PG[(Postgres: state + hash-chained audit)]
 ```
 
@@ -212,7 +229,10 @@ How it behaves under failure:
 | `POST` | `/agreements/{id}/approve` | Human payment gate → stamp + eSign |
 | `POST` | `/agreements/{id}/refresh` | Poll signature status, finalize when complete |
 | `GET`  | `/agreements/{id}/documents/{draft\|execution\|signed}` | PDFs |
+| `GET`  | `/agreements/{id}/preview` | Draft as HTML (inline preview) |
 | `GET`  | `/agreements/{id}/audit` | Audit trail + chain verification |
+| `GET`  | `/demo/esign/{request_id}/{signer}` | Demo Aadhaar OTP screen (demo mode only) |
+| `GET`  | `/health` | Mode (`demo`/`live`) and active providers |
 | `GET`  | `/metrics/llm` | Calls, cache hit rate, tokens, ₹ spent |
 
 ---

@@ -1,3 +1,5 @@
+"""Shared graph state: the persisted `AgreementState`, lifecycle stages and error envelope."""
+
 from __future__ import annotations
 
 from enum import StrEnum

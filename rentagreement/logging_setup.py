@@ -1,3 +1,5 @@
+"""Structured JSON logging with redaction of personal data and secrets."""
+
 from __future__ import annotations
 
 import json

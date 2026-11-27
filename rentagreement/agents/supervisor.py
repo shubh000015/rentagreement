@@ -1,3 +1,5 @@
+"""AgreementSupervisor: the LangGraph state machine that routes, retries, gates and audits agents."""
+
 from __future__ import annotations
 
 import hashlib
@@ -112,10 +114,10 @@ class AgreementSupervisor:
         with self._lock(agreement_id):
             state = self.load(agreement_id)
             if state["stage"] != Stage.DRAFTED:
-                raise ComplianceError(f"Cannot approve payment at stage '{state['stage']}'")
+                raise ComplianceError("This agreement has already been sent for stamping and signing")
             flagged = state["draft"]["review_required"]
             if flagged and not acknowledge_review:
-                raise ComplianceError(f"Review flagged clauses before paying: {', '.join(flagged)}")
+                raise ComplianceError("Please review and accept the highlighted clauses before continuing")
             self._persist({**state, "payment_approved": True, "approved_by": approved_by})
             self.s.repo.audit(
                 agreement_id,

@@ -1,3 +1,5 @@
+"""Indian money formatting (lakh/crore grouping, amount in words) and rounding helpers."""
+
 from __future__ import annotations
 
 from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal

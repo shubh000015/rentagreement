@@ -1,3 +1,5 @@
+"""LLMRouter: cache lookup, ordered provider fallback, schema validation and cost metering."""
+
 from __future__ import annotations
 
 import logging

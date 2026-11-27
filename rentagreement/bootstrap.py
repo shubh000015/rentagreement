@@ -1,3 +1,5 @@
+"""Composition root: wires settings into the concrete services used by the agents."""
+
 from __future__ import annotations
 
 from rentagreement.agents import AgreementSupervisor, Services
@@ -18,17 +20,22 @@ def build_services(
     pdf: PdfRenderer | None = None,
 ) -> Services:
     engine = make_engine(settings.database_url)
+    renderer = AgreementRenderer(settings.templates_dir, settings.template_version)
+    pdf_renderer = pdf or WeasyPrintRenderer(settings.templates_dir)
+    store = DocumentStore(settings.storage_dir)
+    providers = {"renderer": renderer, "pdf": pdf_renderer, "store": store}
     return Services(
         settings=settings,
         registry=StateRegistry(settings.states_dir),
         clause_set=load_clause_set(settings.templates_dir),
-        renderer=AgreementRenderer(settings.templates_dir, settings.template_version),
-        pdf=pdf or WeasyPrintRenderer(settings.templates_dir),
+        renderer=renderer,
+        pdf=pdf_renderer,
         llm=llm or build_router(settings),
-        store=DocumentStore(settings.storage_dir),
+        store=store,
         repo=AgreementRepository(make_session_factory(engine)),
-        stamping_factory=lambda: build_stamping_provider(settings),
-        esign_factory=lambda: build_esign_provider(settings),
+        # Built lazily so drafting works before any provider credentials exist.
+        stamping_factory=lambda: build_stamping_provider(settings, **providers),
+        esign_factory=lambda: build_esign_provider(settings, **providers),
     )
 
 

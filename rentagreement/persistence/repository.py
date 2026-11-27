@@ -1,3 +1,5 @@
+"""AgreementRepository: state snapshots, audit chain writes/verification and advisory locks."""
+
 from __future__ import annotations
 
 import hashlib

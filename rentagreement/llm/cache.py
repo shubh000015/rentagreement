@@ -1,3 +1,5 @@
+"""Provider-independent response cache (Redis, with an in-memory fallback for tests)."""
+
 from __future__ import annotations
 
 import hashlib

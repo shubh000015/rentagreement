@@ -1,3 +1,10 @@
+"""HTTP API.
+
+Drafting endpoints (`/quote`, `/agreements`, documents) cost nothing per agreement. Execution
+endpoints (`/approve` onwards) spend real money on stamp duty and eSign, so they sit behind an
+explicit human approval. In demo mode the same endpoints drive the specimen providers.
+"""
+
 from __future__ import annotations
 
 import asyncio
@@ -11,12 +18,13 @@ from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import ValidationError
 
 from rentagreement import __version__
 from rentagreement.agents import AgreementSupervisor, Stage
 from rentagreement.agents.compliance import assess
+from rentagreement.api.pages import demo_sign_page, signed_landing_page
 from rentagreement.api.schemas import AgreementView, ApprovePaymentBody, CertificateMeta, ReconcileBody
 from rentagreement.bootstrap import build_supervisor
 from rentagreement.config import Settings, get_settings
@@ -27,6 +35,7 @@ from rentagreement.errors import (
     IntakeError,
     RentAgreementError,
 )
+from rentagreement.integrations.demo import DemoESignProvider
 from rentagreement.integrations.digio import verify_digio_webhook
 from rentagreement.logging_setup import configure_logging
 
@@ -56,7 +65,19 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if settings.esign_poll_interval_s
         else None
     )
-    log.info("api ready", extra={"states": supervisor.s.registry.codes(), "version": __version__})
+    log.info(
+        "api ready",
+        extra={
+            "version": __version__,
+            "mode": "live" if settings.live else "demo",
+            "stamping": settings.effective_stamping,
+            "esign": settings.effective_esign,
+            "states": supervisor.s.registry.codes(),
+        },
+    )
+    unverified = [c.code for c in supervisor.s.registry.all() if c.verified_on is None]
+    if unverified:
+        log.warning("state duty rules awaiting legal sign-off", extra={"states": unverified})
     yield
     if poller:
         poller.cancel()
@@ -68,7 +89,7 @@ app = FastAPI(
     title="Rent Agreement Agent API",
     version=__version__,
     lifespan=lifespan,
-    description="Free drafting layer + paid e-stamp/Aadhaar eSign layer for Indian rent agreements.",
+    description="Drafting, e-stamping and Aadhaar eSign for Indian residential rent agreements.",
 )
 
 
@@ -111,16 +132,18 @@ def _view(sup: AgreementSupervisor, agreement_id: str) -> AgreementView:
     return AgreementView.from_state(rec.state, rec.status, rec.updated_at)
 
 
-# --- free layer -------------------------------------------------------------------------
+# --- drafting ---------------------------------------------------------------------------
 @app.get("/health")
 def health(sup: Sup) -> dict[str, Any]:
+    settings = sup.s.settings
     return {
         "status": "ok",
         "version": __version__,
+        "mode": "live" if settings.live else "demo",
         "agreements": sup.s.repo.count(),
+        "stamping_provider": settings.effective_stamping,
+        "esign_provider": settings.effective_esign,
         "llm_providers": [p.name for p in sup.s.llm.providers],
-        "stamping_provider": sup.s.settings.stamping_provider,
-        "esign_provider": sup.s.settings.esign_provider,
     }
 
 
@@ -196,6 +219,15 @@ def get_document(agreement_id: str, kind: str, sup: Sup) -> FileResponse:
     )
 
 
+@app.get("/agreements/{agreement_id}/preview", dependencies=[Auth], response_class=HTMLResponse)
+def preview(agreement_id: str, sup: Sup) -> HTMLResponse:
+    """The draft as HTML, for inline display (same source as the draft PDF)."""
+    try:
+        return HTMLResponse(sup.s.store.get(f"{agreement_id}/draft.html").decode())
+    except (FileNotFoundError, ValueError) as exc:
+        raise HTTPException(404, "preview not available") from exc
+
+
 @app.get("/agreements/{agreement_id}/audit", dependencies=[Auth])
 def audit(agreement_id: str, sup: Sup) -> dict[str, Any]:
     events = sup.s.repo.audit_trail(agreement_id)
@@ -214,7 +246,7 @@ async def retry(agreement_id: str, sup: Sup) -> AgreementView:
     return _view(sup, agreement_id)
 
 
-# --- paid layer -------------------------------------------------------------------------
+# --- execution (stamp duty + eSign) -----------------------------------------------------
 @app.post("/agreements/{agreement_id}/certificate", dependencies=[Auth])
 async def upload_certificate(
     agreement_id: str,
@@ -268,11 +300,60 @@ async def esign_callback(provider: str, agreement_id: str, sup: Sup) -> str:
     """Browser redirect target after a signer finishes the ESP flow."""
     if sup.s.repo.get(agreement_id) is not None:
         await run_in_threadpool(sup.refresh, agreement_id)
-    return (
-        "<html><body style='font-family:sans-serif;text-align:center;padding-top:15vh'>"
-        "<h2>Thank you — your signature response has been recorded.</h2>"
-        "<p>You can close this window.</p></body></html>"
+    return signed_landing_page()
+
+
+# --- demo eSign (hosted OTP screen; active only while no eSign credentials are set) -------
+def _demo_esign(sup: AgreementSupervisor) -> DemoESignProvider:
+    provider = sup.s.esign()
+    if not isinstance(provider, DemoESignProvider):
+        raise HTTPException(404, "demo signing is disabled")
+    return provider
+
+
+def _demo_page(sup: AgreementSupervisor, request_id: str, index: int, error: str | None = None) -> str:
+    provider = _demo_esign(sup)
+    try:
+        data, signer = provider.signer(request_id, index)
+    except (KeyError, RentAgreementError) as exc:
+        raise HTTPException(404, "signing link not found") from exc
+    return demo_sign_page(
+        reference=data["reference"],
+        name=signer.name,
+        role=signer.role,
+        mobile=signer.identifier,
+        document_url=f"/demo/esign/{request_id}/document",
+        signed=signer.status == "signed",
+        error=error,
     )
+
+
+@app.get("/demo/esign/{request_id}/document")
+def demo_document(request_id: str, sup: Sup) -> Response:
+    try:
+        pdf = _demo_esign(sup).document(request_id)
+    except (FileNotFoundError, ValueError) as exc:
+        raise HTTPException(404, "document not found") from exc
+    return Response(pdf, media_type="application/pdf")
+
+
+@app.get("/demo/esign/{request_id}/{index}", response_class=HTMLResponse)
+def demo_sign_form(request_id: str, index: int, sup: Sup) -> str:
+    return _demo_page(sup, request_id, index)
+
+
+@app.post("/demo/esign/{request_id}/{index}", response_model=None)
+async def demo_sign_submit(
+    request_id: str, index: int, sup: Sup, otp: Annotated[str, Form()]
+) -> RedirectResponse | HTMLResponse:
+    provider = _demo_esign(sup)
+    try:
+        redirect = await run_in_threadpool(provider.sign, request_id, index, otp.strip())
+    except ComplianceError as exc:
+        return HTMLResponse(_demo_page(sup, request_id, index, error=str(exc)), status_code=422)
+    except (KeyError, RentAgreementError) as exc:
+        raise HTTPException(404, "signing link not found") from exc
+    return RedirectResponse(redirect, status_code=303)
 
 
 @app.post("/webhooks/digio")

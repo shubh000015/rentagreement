@@ -1,3 +1,5 @@
+"""Jinja2 rendering of clauses and the bilingual agreement document."""
+
 from __future__ import annotations
 
 from datetime import date
@@ -171,7 +173,7 @@ class AgreementRenderer:
         *,
         reference: str,
         base: dict[str, Any],
-        watermark: bool,
+        watermark: str | None,
         stamp: StampNote | None = None,
         execution_date: date | None = None,
     ) -> str:
@@ -206,3 +208,7 @@ class AgreementRenderer:
             stamp=stamp,
             execution_date=(execution_date or date.today()).strftime("%d/%m/%Y"),
         )
+
+    def render_page(self, template: str, *, watermark: str | None = None, **context: Any) -> str:
+        """Render an auxiliary document (e-stamp certificate, signature certificate)."""
+        return self._html_env.get_template(template).render(css=self._css, watermark=watermark, **context)

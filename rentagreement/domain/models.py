@@ -1,3 +1,5 @@
+"""Validated input model for a residential rent agreement."""
+
 from __future__ import annotations
 
 import hashlib

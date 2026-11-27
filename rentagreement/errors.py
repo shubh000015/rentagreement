@@ -1,3 +1,5 @@
+"""Error hierarchy; `retryable` tells the supervisor whether re-running an agent can help."""
+
 from __future__ import annotations
 
 

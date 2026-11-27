@@ -1,3 +1,5 @@
+"""Digio adapter: e-stamped document upload, Aadhaar eSign, status, download, webhooks."""
+
 from __future__ import annotations
 
 import base64

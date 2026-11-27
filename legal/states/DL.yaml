@@ -48,5 +48,3 @@ clauses:
           कब्ज़ा लेने से पहले {{ T }} अपने पहचान एवं पते के दस्तावेज़ उपलब्ध कराएगा, तथा {{ L }} लागू आदेशों
           के अनुसार दिल्ली पुलिस के पास (दिल्ली पुलिस नागरिक पोर्टल के माध्यम से ऑनलाइन) किरायेदार सत्यापन
           पूर्ण करेगा।
-compliance_notes:
-  - Tenant police verification is mandatory in Delhi; non-compliance is an offence for the landlord.

@@ -1,3 +1,5 @@
+"""Service container injected into every agent (registry, renderer, LLM, storage, providers)."""
+
 from __future__ import annotations
 
 from collections.abc import Callable

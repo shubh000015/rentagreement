@@ -1,3 +1,5 @@
+"""Ollama, OpenAI and Anthropic clients returning JSON completions over plain httpx."""
+
 from __future__ import annotations
 
 import json

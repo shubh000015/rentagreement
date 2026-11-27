@@ -1,3 +1,9 @@
+"""Provider-neutral contracts for e-stamping and Aadhaar eSign.
+
+Agents depend only on these protocols and models; Digio, Setu, the SHCIL-certificate flow and
+the demo providers are interchangeable implementations selected at runtime.
+"""
+
 from __future__ import annotations
 
 from datetime import date, datetime
@@ -10,10 +16,11 @@ from rentagreement.stamp_duty.engine import StampDutyQuote
 from rentagreement.states.schema import StateConfig
 
 SignStatus = Literal["pending", "completed", "failed", "expired", "cancelled"]
+Role = Literal["landlord", "tenant"]
 
 
 class Signer(BaseModel):
-    role: Literal["landlord", "tenant"]
+    role: Role
     name: str
     mobile: str
     email: str | None = None
@@ -24,8 +31,20 @@ class Signer(BaseModel):
         return f"XXXXXX{self.mobile[-4:]}"
 
 
+class StampContext(BaseModel):
+    """Facts printed on an e-stamp certificate."""
+
+    agreement_id: str
+    reference: str
+    first_party: str
+    second_party: str
+    property_description: str
+    consideration: Decimal
+    duty_paid_by: str
+
+
 class StampCertificate(BaseModel):
-    """A government e-stamp certificate (e.g. SHCIL) purchased and uploaded by the operator."""
+    """An e-stamp certificate document (uploaded SHCIL certificate or demo specimen)."""
 
     number: str
     amount: Decimal
@@ -37,7 +56,7 @@ class StampCertificate(BaseModel):
 
 
 class StampPlan(BaseModel):
-    provider: Literal["digio", "certificate"]
+    provider: Literal["digio", "certificate", "demo"]
     state_code: str
     required_duty: Decimal
     papers: list[int] = Field(default_factory=list)
@@ -52,15 +71,16 @@ class StampPlan(BaseModel):
 
 
 class SignerState(BaseModel):
-    role: Literal["landlord", "tenant"]
+    role: Role
     name: str
-    identifier: str  # masked
+    identifier: str  # masked mobile
     status: str = "pending"
     sign_url: str | None = None
+    signed_at: datetime | None = None
 
 
 class SignatureSession(BaseModel):
-    provider: Literal["digio", "setu"]
+    provider: Literal["digio", "setu", "demo"]
     request_id: str
     status: SignStatus = "pending"
     signers: list[SignerState]
@@ -78,7 +98,12 @@ class StampingProvider(Protocol):
     name: str
 
     def prepare(
-        self, *, quote: StampDutyQuote, cfg: StateConfig, certificate: StampCertificate | None
+        self,
+        *,
+        quote: StampDutyQuote,
+        cfg: StateConfig,
+        certificate: StampCertificate | None,
+        context: StampContext,
     ) -> StampPlan: ...
 
 

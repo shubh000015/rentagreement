@@ -3,7 +3,6 @@ FROM python:3.12-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
 # WeasyPrint runtime (Pango/HarfBuzz) + Noto fonts with Devanagari coverage for Hindi output.
@@ -17,7 +16,8 @@ RUN apt-get update \
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
 COPY rentagreement ./rentagreement
-RUN pip install ".[pdf,ui]"
+# BuildKit cache mount: code edits re-run this layer but reuse already-downloaded wheels.
+RUN --mount=type=cache,target=/root/.cache/pip pip install ".[pdf,ui]"
 
 COPY legal ./legal
 COPY ui ./ui

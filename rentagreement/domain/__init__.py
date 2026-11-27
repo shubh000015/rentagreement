@@ -1,3 +1,5 @@
+"""Domain model: agreement request, parties, property, terms and money helpers."""
+
 from rentagreement.domain.models import (
     AgreementRequest,
     Fixture,

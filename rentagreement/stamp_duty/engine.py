@@ -1,3 +1,5 @@
+"""Stamp duty engine: exact Decimal arithmetic over the bracket rules in each state's YAML."""
+
 from __future__ import annotations
 
 import hashlib
@@ -141,11 +143,7 @@ def calculate_stamp_duty(terms: RentTerms, prop: Property, cfg: StateConfig) -> 
         )
     if cfg.registration.mandatory and cfg.registration.note:
         warnings.append(cfg.registration.note)
-    if cfg.verified_on is None:
-        warnings.append(
-            f"{cfg.name.en} duty rules ({cfg.rules_version}) are not yet marked as legally "
-            "verified; confirm with a practitioner before production use."
-        )
+    # `rules_verified` is surfaced to operators (startup log, /states); not to end customers.
     warnings.extend(cfg.compliance_notes)
 
     payload = json.dumps(

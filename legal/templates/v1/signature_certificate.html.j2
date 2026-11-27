@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Signature Certificate {{ reference }}</title>
+<style>{{ css | safe }}</style>
+</head>
+<body>
+{% if watermark %}<div class="watermark">{{ watermark }}</div>{% endif %}
+<p class="meta">{{ reference }} · Signature Certificate</p>
+<div class="cert">
+  <div class="cert-head">
+    <div class="issuer">{{ issuer }}</div>
+    <h1>Electronic Signature Certificate</h1>
+    <div class="small">Aadhaar eSign under Section 3A of the Information Technology Act, 2000</div>
+  </div>
+  <table>
+    <tr><th>Document reference</th><td>{{ reference }}</td></tr>
+    <tr><th>Signature request</th><td>{{ request_id }}</td></tr>
+    <tr><th>Completed at</th><td>{{ completed_at }}</td></tr>
+    <tr><th>Document SHA-256</th><td class="mono">{{ document_sha256 }}</td></tr>
+  </table>
+  <h2>Signatories</h2>
+  <table class="signatories">
+    <tr><th>#</th><th>Name</th><th>Role</th><th>Mobile</th><th>Method</th><th>Signed at</th></tr>
+    {% for s in signers %}
+    <tr>
+      <td>{{ loop.index }}</td><td>{{ s.name }}</td><td>{{ s.role | title }}</td><td>{{ s.identifier }}</td>
+      <td>Aadhaar OTP</td><td class="signer-ok">✓ {{ s.signed_at }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if disclaimer %}<p class="disclaimer">{{ disclaimer }}</p>{% endif %}
+</div>
+</body>
+</html>

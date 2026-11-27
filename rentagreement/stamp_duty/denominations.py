@@ -1,3 +1,5 @@
+"""Chooses the cheapest set of e-stamp papers (face value plus per-paper fees) covering the duty."""
+
 from __future__ import annotations
 
 from collections import Counter

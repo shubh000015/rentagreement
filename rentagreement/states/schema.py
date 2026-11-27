@@ -1,3 +1,5 @@
+"""Schema for a state's rules: duty brackets, fees, registration, terminology, clauses."""
+
 from __future__ import annotations
 
 from datetime import date
